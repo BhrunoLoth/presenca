@@ -144,8 +144,8 @@ jobs:
       - name: Resumo da falha (anotação pública)
         if: failure()
         run: |
-          tail -c 3000 "$LOG" 2>/dev/null | grep -v -i 'untested|Pin Stellar' | tail -n 25 | sed ':a;N;$!ba;s/%/%25/g;s/
-/%0A/g' | sed 's/^/::error title=Ensaio de upgrade falhou::/'
+          msg=$(tail -c 4000 "$LOG" 2>/dev/null | grep -v -i -e untested -e 'Pin Stellar' | tail -n 25 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Ensaio de upgrade falhou::${msg}"
 
       - name: Publicar evidências do ensaio
         if: always()
