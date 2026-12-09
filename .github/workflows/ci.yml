@@ -17,6 +17,7 @@ env:
   # Versão da Stellar CLI testada pelo Caatinga 3.14.1 (ctg doctor: "28 recommended").
   STELLAR_CLI_VERSION: "28.0.0"
   RUST_TOOLCHAIN: "1.100.1"
+  EVIDENCE: ${{ github.workspace }}/.evidence
 
 jobs:
   ci:
@@ -57,6 +58,9 @@ jobs:
       - name: Testes do contrato
         run: cargo test --manifest-path contracts/presenca/Cargo.toml
 
+      - name: Testes dos scripts de operação (drift-check, sem rede)
+        run: npm run test:scripts
+
       - name: ctg build
         run: npx ctg build presenca
 
@@ -78,18 +82,47 @@ jobs:
           rm -f "$RUNNER_TEMP/ci-identity.b64"
           stellar keys address ci
 
+      # Cada passo de testnet grava a saída em $EVIDENCE (pipefail mantém o código de saída do ctg).
       - name: ctg ci run --strict (doctor + smoke)
         if: github.event_name != 'pull_request'
-        run: npx ctg ci run --network testnet --source ci --strict
+        run: |
+          set -o pipefail
+          mkdir -p "$EVIDENCE"
+          npx ctg ci run --network testnet --source ci --strict 2>&1 | tee "$EVIDENCE/ci-run.txt"
+
+      - name: Deriva on-chain x artifact (hash do WASM ativo, que o ctg inspect não compara)
+        if: github.event_name != 'pull_request'
+        run: |
+          set -o pipefail
+          npx tsx scripts/drift-check.ts --network testnet 2>&1 | tee "$EVIDENCE/drift-check.txt"
 
       - name: Verificação pela aplicação (@caatinga/client, sem chave)
         if: github.event_name != 'pull_request'
-        run: npx tsx scripts/verify-client.ts
+        run: |
+          set -o pipefail
+          npx tsx scripts/verify-client.ts 2>&1 | tee "$EVIDENCE/verify-client.txt"
 
       - name: ctg status --strict
         if: github.event_name != 'pull_request'
-        run: npx ctg status --network testnet --strict
+        run: |
+          set -o pipefail
+          npx ctg status --network testnet --strict 2>&1 | tee "$EVIDENCE/status.txt"
+          npx ctg status --network testnet --json > "$EVIDENCE/status.json"
 
       - name: ctg inspect presenca
         if: github.event_name != 'pull_request'
-        run: npx ctg inspect presenca --network testnet
+        run: |
+          set -o pipefail
+          npx ctg inspect presenca --network testnet 2>&1 | tee "$EVIDENCE/inspect.txt"
+
+      # Evidência baixável de cada run: saídas acima + o artifact de deploy commitado.
+      - name: Publicar evidências da testnet
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: testnet-evidence-${{ github.sha }}
+          path: |
+            ${{ env.EVIDENCE }}
+            caatinga.artifacts.json
+          if-no-files-found: warn
+          retention-days: 30

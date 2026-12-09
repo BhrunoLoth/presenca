@@ -35,3 +35,6 @@ coverage/
 
 # Front (web/)
 web/dist
+
+# Evidências do CI (geradas no runner)
+.evidence/
