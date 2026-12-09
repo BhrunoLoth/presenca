@@ -14,7 +14,9 @@
     "status": "ctg status",
     "check:secrets": "bash scripts/check-secrets.sh",
     "verify:client": "tsx scripts/verify-client.ts",
-    "e2e:checkin": "tsx scripts/e2e-checkin.ts"
+    "e2e:checkin": "tsx scripts/e2e-checkin.ts",
+    "test:scripts": "tsx --test scripts/lib/*.test.ts",
+    "drift": "tsx scripts/drift-check.ts --network testnet"
   },
   "devDependencies": {
     "@caatinga/cli": "^3.14.1",
