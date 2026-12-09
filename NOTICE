@@ -1,0 +1,5 @@
+Presença
+Copyright 2026 Valhalla Over Digital / equipe Valhalla/FoxCorp
+
+Este projeto foi iniciado com o scaffold minimo do Caatinga
+(npx @caatinga/cli@3.14.1 init presenca --minimal).
