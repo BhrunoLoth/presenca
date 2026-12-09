@@ -1,0 +1,9 @@
+# npx tsx scripts/verify-client.ts (2026-12-09T18:44:23-03:00)
+contractId (via artifacts): CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+OK   version: 2
+OK   total: 3
+OK   checkins(admin v1): 3
+OK   schema_version: 2
+OK   attendee(admin v1): {"checkins":3,"points":30,"last_ledger":0}
+verify-client: aplicação lendo o contrato normalmente via @caatinga/client
+exit 0

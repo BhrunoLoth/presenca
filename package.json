@@ -12,11 +12,15 @@
     "read:version": "ctg read presenca.version --source ${CAATINGA_SOURCE:-alice}",
     "doctor:testnet": "ctg doctor --network testnet --all-networks",
     "status": "ctg status",
-    "check:secrets": "bash scripts/check-secrets.sh"
+    "check:secrets": "bash scripts/check-secrets.sh",
+    "verify:client": "tsx scripts/verify-client.ts"
   },
   "devDependencies": {
     "@caatinga/cli": "^3.14.1",
-    "@caatinga/core": "^3.14.1"
+    "@caatinga/client": "^3.14.1",
+    "@caatinga/core": "^3.14.1",
+    "@stellar/stellar-sdk": "^16.0.1",
+    "tsx": "^4.23.15"
   },
   "license": "Apache-2.0",
   "repository": {

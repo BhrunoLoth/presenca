@@ -82,6 +82,10 @@ jobs:
         if: github.event_name != 'pull_request'
         run: npx ctg ci run --network testnet --source ci --strict
 
+      - name: Verificação pela aplicação (@caatinga/client, sem chave)
+        if: github.event_name != 'pull_request'
+        run: npx tsx scripts/verify-client.ts
+
       - name: ctg status --strict
         if: github.event_name != 'pull_request'
         run: npx ctg status --network testnet --strict
