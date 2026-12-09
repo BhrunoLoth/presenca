@@ -1,0 +1,9 @@
+ℹ Network: testnet (flag)
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+ℹ Deploy estimate: app
+ℹ WASM: contracts\app\target\wasm32v1-none\release\app.wasm
+⚠ Fee estimate unavailable: Command failed: stellar tx simulate --source-account admin --network testnet AAAAAgAAAAAa7+wn7io+4VZlWGi8e9V9G63jLiexVvb7vjZNtx4/sAAAAGQAXhJgAAAAAQAAAAAAAAAAAAAAAQAAAAAAAAAYAAAAAQAAAAAAAAAAAAAAABrv7CfuKj7hVmVYaLx71X0breMuJ7FW9vu+Nk23Hj+wfssOgS62Gow2VunbdS3kU7Nlyom0p+W3Irbjf/QH1JIAAAAAv/LuusMuits09UspNsRaqX1KwCgjNa+97mQjJc8Nws8AAAAAAAAAAAAAAAA=
+⚠ Fee estimate unavailable — simulation did not produce a parseable transaction fee.

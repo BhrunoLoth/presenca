@@ -1,0 +1,10 @@
+ℹ Network: testnet (flag)
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+✔ Deploy complete
+
+ℹ [deployed] app
+ℹ   Contract ID: CCADVQ6I3FHFKXJJCSI3JUIVHMTCY4CRK6WN2Y3OQKQTGFXCB2BDOTGU
+ℹ Artifacts updated: caatinga.artifacts.json
+
+ℹ Bindings skipped (no frontend configured).

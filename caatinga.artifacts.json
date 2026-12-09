@@ -2,8 +2,28 @@
   "project": "presenca",
   "networks": {
     "testnet": {
-      "contracts": {},
-      "dependencyGraph": {}
+      "contracts": {
+        "app": {
+          "contractId": "CCADVQ6I3FHFKXJJCSI3JUIVHMTCY4CRK6WN2Y3OQKQTGFXCB2BDOTGU",
+          "wasmHash": "bff2eebac32e8adb34f54b2936c45aa97d4ac0282335afbdee642325cf0dc2cf",
+          "deployedAt": "2026-12-09T20:47:38.753Z",
+          "sourcePath": "./contracts/app",
+          "wasmPath": "./contracts/app/target/wasm32v1-none/release/app.wasm",
+          "dependencies": [],
+          "resolvedDeployArgs": {},
+          "metadata": {
+            "gitCommit": "126772aa65849371e2047f1a5670c7a97db6ab3a",
+            "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+            "caatingaVersion": "3.14.1",
+            "network": "testnet",
+            "timestamp": "2026-12-09T20:47:38.749Z",
+            "checksum": "bff2eebac32e8adb34f54b2936c45aa97d4ac0282335afbdee642325cf0dc2cf"
+          }
+        }
+      },
+      "dependencyGraph": {
+        "app": []
+      }
     }
   },
   "version": 2

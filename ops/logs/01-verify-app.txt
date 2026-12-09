@@ -1,0 +1,49 @@
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: app
+ℹ Method: version
+
+ℹ 1
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Method arg "to" looks like a CLI identity alias but could not be resolved to an Address.
+
+  Code: CAATINGA_ADDRESS_ALIAS_UNRESOLVED
+
+  Hint: expected Address (G...), got identity alias "Caatinga". If the value is a plain String arg, escape it with a leading backslash ("\Caatinga") or pass --no-resolve-aliases. Otherwise use ${source.address} or pass the resolved G... address.
+──────────────────────────────────────────────────
+
+✔ Project: presenca
+
+ℹ Network: testnet
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────
+ℹ app       CCADV…OTGU   bff2eeba   ✓         unknown   —
+⚠ Bindings unknown for app (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+ℹ Network: testnet (flag)
+ℹ Inspect: app
+ℹ Contract ID: CCADVQ6I3FHFKXJJCSI3JUIVHMTCY4CRK6WN2Y3OQKQTGFXCB2BDOTGU
+ℹ Artifact WASM hash: bff2eebac32e8adb34f54b2936c45aa97d4ac0282335afbdee642325cf0dc2cf
+ℹ Deployed at: 2026-12-09T20:47:38.753Z
+ℹ History entries: 0
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: bff2eebac32e8adb34f54b2936c45aa97d4ac0282335afbdee642325cf0dc2cf
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: app
+ℹ Method: hello
+
+ℹ "hello"
