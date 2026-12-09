@@ -41,6 +41,7 @@ test("descrição deixa claro quando há deriva", () => {
   const text = describeDrift("presenca", V1, artifact, classifyDrift(V1, artifact)).join("\n");
   assert.match(text, /DERIVA/);
   assert.match(text, /RUNBOOK cenário C/);
+  assert.match(text, /history\[0\]/);
   const ok = describeDrift("presenca", V2, artifact, classifyDrift(V2, artifact)).join("\n");
   assert.match(ok, /OK, o código ativo é o do artifact/);
 });

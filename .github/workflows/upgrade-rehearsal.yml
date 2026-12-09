@@ -144,6 +144,30 @@ jobs:
           node -e 'const c=require("./caatinga.artifacts.json").networks.testnet.contracts.presenca; console.log(JSON.stringify({contractId:c.contractId,wasmHash:c.wasmHash,upgradeStrategy:c.upgradeStrategy,history:c.history.map(h=>({wasmHash:h.wasmHash,upgradeType:h.upgradeType}))},null,2))' | tee -a "$LOG"
 
       # Logs de Actions exigem login; a anotação de erro fica visível para qualquer um no resumo do run.
+      - name: 7. Redeploy + ctg rollback --to (rollback lógico do artifact, o caso que o kit suporta)
+        run: |
+          set -o pipefail
+          ORIG=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
+          echo "contrato original: $ORIG" | tee -a "$LOG"
+          # Redeploy cria uma instância NOVA e vazia; o artifact passa a apontar para ela.
+          npx ctg deploy presenca --upgrade --network testnet --source rehearsal --no-generate --no-stale-check 2>&1 | tee -a "$LOG"
+          NEW=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
+          echo "contrato novo: $NEW" | tee -a "$LOG"
+          test "$NEW" != "$ORIG"
+          npx ctg read presenca.total --network testnet --source rehearsal --expect 0 2>&1 | tee -a "$LOG"   # estado perdido
+          # ctg rollback volta o artifact para o contrato original, que nunca perdeu os dados.
+          npx ctg rollback presenca --to "$ORIG" --network testnet 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.total --network testnet --source rehearsal --expect 3 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.version --network testnet --source rehearsal --expect 2 2>&1 | tee -a "$LOG"
+          # FRICTION-LOG #24: o rollback restaura o wasmHash da PRIMEIRA entrada do history com esse
+          # contractId (a v1), mas a instância roda a v2. O drift-check deve acusar; se o kit corrigir,
+          # o passo avisa em vez de falhar.
+          if npx tsx scripts/drift-check.ts --network testnet 2>&1 | tee -a "$LOG"; then
+            echo "::warning::drift-check passou após ctg rollback: FRICTION #24 parece corrigido no kit"
+          else
+            echo "drift-check acusou o hash errado restaurado pelo ctg rollback (FRICTION #24), como esperado" | tee -a "$LOG"
+          fi
+
       - name: Resumo da falha (anotação pública)
         if: failure()
         run: |

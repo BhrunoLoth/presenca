@@ -49,9 +49,10 @@ export function describeDrift(name: string, onChainHash: string, artifact: Contr
       break;
     case "rolled-back":
       lines.push(
-        `resultado:        DERIVA: a rede roda um código ANTERIOR do history[${status.historyIndex}]` +
+        `resultado:        DERIVA: o código ativo é o do history[${status.historyIndex}]` +
           (status.supersededAt ? ` (substituído em ${status.supersededAt})` : "") +
-          ". Provável rollback in-place por `ctg invoke <c>.upgrade` (RUNBOOK cenário C)."
+          ", não o wasmHash atual do artifact. Causas prováveis: rollback in-place por `ctg invoke <c>.upgrade`" +
+          " (RUNBOOK cenário C) ou `ctg rollback --to` que restaurou o hash errado (FRICTION-LOG #24)."
       );
       break;
     case "unknown-code":
