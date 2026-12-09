@@ -26,7 +26,7 @@ Presença é um contrato Soroban de check-in na Stellar Testnet, feito do zero c
 
 **Limitações declaradas**
 
-- O projeto não usa o starter da organização: é uma ideia própria, liberada pela organização (Dione).
+- O projeto não usa o starter da organização: é um contrato autoral, aprovado pela mantenedora Dione Bastos no Telegram oficial do evento ("GrantFox <> Caatinga (NearX)") em 09/12/2026 às 17:08 BRT, em resposta à pergunta da equipe: "não tem problema usar um contrato autoral para essa trilha".
 - O rollback é de código in-place via `ctg invoke presenca.upgrade`, porque `ctg rollback` só cobre redeploy.
 - O frontend em `web/` é apenas apoio e não faz parte da avaliação.
 
