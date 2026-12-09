@@ -1,0 +1,284 @@
+# Drill de rollback in-place (RUNBOOK.md cenario C) - inicio 2026-12-09T18:44:51.0775769-03:00
+### A. Escrita na v2 por uma conta nova (visitante)
+✅ Key saved with alias visitante in "C:\\Users\\User\\.config\\stellar\\identity\\visitante.toml"
+✅ Account visitante funded on "Test SDF Network ; September 2015"
+GD7DNRBVNJUCHUTMVFCCQHLI4JDXPGADTJQNCQPRGSY67UXWSWAJELEC
+ℹ Network: testnet (flag)
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: check_in
+
+ℹ 1
+exit 0
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: total
+
+ℹ 4
+✔ Expect passed for presenca.total
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: attendee
+
+ℹ {"checkins":1,"last_ledger":6165811,"points":10}
+### B. ROLLBACK de codigo: ctg invoke presenca.upgrade para o hash v1 do history (2026-12-09T18:45:11.9351408-03:00)
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Method arg "new_wasm_hash" looks like a CLI identity alias but could not be resolved to an Address.
+
+  Code: CAATINGA_ADDRESS_ALIAS_UNRESOLVED
+
+  Hint: expected Address (G...), got identity alias "c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135". If the value is a plain String arg, escape it with a leading backslash ("\c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135") or pass --no-resolve-aliases. Otherwise use ${source.address} or pass the resolved G... address.
+──────────────────────────────────────────────────
+
+exit 1
+### C. Estado com o codigo v1 (2026-12-09T18:45:13.6435440-03:00)
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Verification failed for presenca.version.
+
+  Code: CAATINGA_POST_DEPLOY_VERIFY_FAILED
+
+  Hint: Expected "1" but got "2".
+──────────────────────────────────────────────────
+
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: total
+
+ℹ 4
+✔ Expect passed for presenca.total
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: checkins
+
+ℹ 3
+✔ Expect passed for presenca.checkins
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: checkins
+
+ℹ 1
+✔ Expect passed for presenca.checkins
+### D. O que o kit enxerga durante o rollback
+ℹ Network: testnet (flag)
+ℹ Inspect: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ Artifact WASM hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+ℹ Deployed at: 2026-12-09T21:41:36.699Z
+ℹ History entries: 1
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+✔ Project: presenca
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────
+ℹ presenca  CDVXC…ZKVX   81233862   ✓         fresh     —
+ℹ Network: testnet (flag)
+✔ presenca.version
+✔ presenca.schema_version
+✖ presenca.total — expect failed
+ℹ   got: 4
+✔ presenca.admin
+✔ presenca.checkins
+✔ presenca.attendee
+smoke exit (esperado falhar: smoke espera v2) 1
+### B2. ROLLBACK (retry com --no-resolve-aliases) (2026-12-09T18:45:46.7269702-03:00)
+ℹ Network: testnet (flag)
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: upgrade
+
+ℹ null
+exit 0
+### C2. Estado com o codigo v1 (2026-12-09T18:46:00.3931799-03:00)
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: version
+
+ℹ 1
+✔ Expect passed for presenca.version
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: total
+
+ℹ 4
+✔ Expect passed for presenca.total
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: checkins
+
+ℹ 3
+✔ Expect passed for presenca.checkins
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: checkins
+
+ℹ 1
+✔ Expect passed for presenca.checkins
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Command failed: stellar contract invoke --id CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX --source-account admin --send=no --network testnet -- schema_version
+
+  Code: CAATINGA_INVOKE_FAILED
+
+  Hint: error: unrecognized subcommand 'schema_version'
+
+  tip: a similar subcommand exists: 'check_in'
+
+Usage: stellar contract invoke [OPTIONS] -- [COMMAND]
+
+For more information, try '--help'.
+──────────────────────────────────────────────────
+
+schema_version exit (esperado falhar: v1 nao tem a funcao) 1
+### D2. O que o kit enxerga durante o rollback
+ℹ Network: testnet (flag)
+ℹ Inspect: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ Artifact WASM hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+ℹ Deployed at: 2026-12-09T21:41:36.699Z
+ℹ History entries: 1
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+✔ Project: presenca
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────
+ℹ presenca  CDVXC…ZKVX   81233862   ✓         fresh     —
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Command failed: stellar contract invoke --id CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX --source-account admin --send=no --network testnet -- schema_version
+
+  Code: CAATINGA_INVOKE_FAILED
+
+  Hint: error: unrecognized subcommand 'schema_version'
+
+  tip: a similar subcommand exists: 'check_in'
+
+Usage: stellar contract invoke [OPTIONS] -- [COMMAND]
+
+For more information, try '--help'.
+──────────────────────────────────────────────────
+
+smoke exit (esperado falhar: codigo v1) 1
+### E. ROLL-FORWARD para v2: ctg upgrade --no-build --expected-hash (2026-12-09T18:46:29.4008640-03:00)
+ℹ Network: testnet (flag)
+✔ Upgrade complete
+ℹ Contract: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ WASM hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+ℹ Artifacts updated: C:\Users\User\Projetosnew\presenca\caatinga.artifacts.json
+exit 0
+### F. migrate (deve ser no-op: schema 2 ficou no storage durante o rollback)
+ℹ Network: testnet (flag)
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: migrate
+
+ℹ 2
+exit 0
+### G. Estado final (2026-12-09T18:46:47.1794678-03:00)
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: version
+
+ℹ 2
+✔ Expect passed for presenca.version
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: schema_version
+
+ℹ 2
+✔ Expect passed for presenca.schema_version
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: total
+
+ℹ 4
+✔ Expect passed for presenca.total
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: attendee
+
+ℹ {"checkins":3,"last_ledger":0,"points":30}
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: attendee
+
+ℹ {"checkins":1,"last_ledger":6165811,"points":10}
+ℹ Network: testnet (flag)
+ℹ Inspect: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ Artifact WASM hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+ℹ Deployed at: 2026-12-09T21:46:38.037Z
+ℹ History entries: 2
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+# Fim do drill 2026-12-09T18:47:01.1633789-03:00
+### H. Verificacao final pos-drill (2026-12-09T18:47:17.2460615-03:00)
+ℹ Network: testnet (flag)
+✔ presenca.version
+✔ presenca.schema_version
+✔ presenca.total
+✔ presenca.admin
+✔ presenca.checkins
+✔ presenca.attendee
+✔ Smoke passed (6 reads)
+smoke exit 0
+contractId (via artifacts): CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+OK   version: 2
+OK   total: 4
+OK   checkins(admin v1): 3
+OK   schema_version: 2
+OK   attendee(admin v1): {"checkins":3,"points":30,"last_ledger":0}
+verify-client: aplicação lendo o contrato normalmente via @caatinga/client
+verify-client exit 0

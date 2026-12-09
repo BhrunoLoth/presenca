@@ -1,0 +1,34 @@
+# ctg doctor --strict apos upgrade v2 e drill
+# 2026-12-09T18:47:31.2902596-03:00
+ℹ Caatinga Doctor
+
+ℹ ✓ Node.js 24.22.1
+ℹ ✓ Stellar CLI 30.0.1 (1 warning)
+ℹ ✓ @stellar/stellar-sdk 16.0.1
+ℹ ✓ rustc 1.100.1 (20ddd0171 2026-11-25)
+ℹ ✓ wasm32v1-none target installed
+ℹ ✓ Project dependencies installed
+ℹ ✓ caatinga.config.ts found
+ℹ ✓ caatinga.artifacts.json found
+ℹ ✓ network testnet found
+ℹ ✓ source identity admin found
+
+ℹ Network: testnet (flag)
+
+ℹ Deploy coverage (testnet):
+ℹ ✓ presenca — CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+
+ℹ Bindings (testnet):
+ℹ ✓ app — bindings fresh
+ℹ ✓ presenca — bindings fresh
+
+ℹ Version matrix (minimum):
+ℹ   Stellar CLI: >= 23 (28 recommended)
+ℹ   @stellar/stellar-sdk: >= 13
+ℹ   soroban-sdk (from contract Cargo.toml):
+ℹ     presenca: 27.0.6
+
+ℹ Status: ready
+ℹ Production checklist: docs/production-readiness.md
+ℹ Known networks: testnet, mainnet
+# exit 0
