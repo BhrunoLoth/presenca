@@ -25,6 +25,9 @@ Métricas exigidas pela trilha, atualizadas a cada etapa. Horários em BRT (UTC-
 | `ctg invoke presenca.migrate` (2x, idempotente) | 09/12/2026 18:41:51–18:41:56 | `ops/logs/04-upgrade-v2.txt` |
 | Smoke v2 (6 leituras) verde | 09/12/2026 18:42:31 | `ops/logs/04-upgrade-v2.txt` |
 | Check de aplicação com `@caatinga/client` | 09/12/2026 18:44 | `ops/logs/05-verify-client-v2.txt` |
+| README testado num clone limpo | 09/12/2026 18:52–18:58 | `ops/logs/08-clean-clone-readme.txt` |
+| `ops/doctor-final.txt` (strict, ready) | 09/12/2026 19:00 | `ops/doctor-final.txt` |
+| Front `web/` lendo a testnet | 09/12/2026 19:09 | navegador local; build `vite` ok |
 | Drill de rollback v2 → v1 → v2 | 09/12/2026 18:44:51–18:47 | `ops/logs/06-rollback-drill.txt` |
 
 **Do upgrade ao smoke v2 verde:** 1 min 10 s (18:41:21 → 18:42:31), incluindo a leitura que confirma o bloqueio `NotMigrated` antes do `migrate`.
@@ -83,6 +86,8 @@ Feita em 09/12/2026 ao fim da Etapa 2, comparando `npx ctg --help` (3.14.1) e a 
 | `ctg upgrade --no-build --expected-hash` | roll-forward com WASM já verificado | Etapa 2 | `06-rollback-drill.txt` (passo E) |
 | `ctg migrate artifacts` | migra só o schema do arquivo de artifacts | Etapa 2 | `07-migrate-artifacts.txt` ("already at current schema version") |
 | `@caatinga/client` (`createCaatingaClient`, `read`, `simulate`) | leitura sem carteira, contractId pelo artifact | Etapa 2, CI | `scripts/verify-client.ts`, `05-verify-client-v2.txt` |
+| `@caatinga/client/react` (`WalletProvider`, `useWallet`), adapter Stellar Wallets Kit, `walletStubViteAliases`, `invoke()` | front de apoio a partir do template `react-vite-counter` | Etapa 4 (`web/`, não avaliado) | leitura ao vivo conferida no navegador; `invoke` de `check_in` implementado, mas não exercitado por nós (exige a carteira do usuário) |
+| `ctg generate` (regeneração com SDK fixado) | bindings coerentes com o SDK do projeto | Etapa 4 | `ops/logs/09-regenerate-bindings-sdk16.txt` |
 | `@caatinga/core` (`defineConfig`, tipos `CaatingaArtifacts`) | config tipada | todas | `caatinga.config.ts`, `scripts/verify-client.ts` |
 | `--no-resolve-aliases` | passar string literal que parece alias | Etapa 2 | rollback no drill (FRICTION #14) |
 
@@ -95,10 +100,10 @@ Feita em 09/12/2026 ao fim da Etapa 2, comparando `npx ctg --help` (3.14.1) e a 
 | `ctg rollback --to` | Só restaura `contractId` de histórico de **redeploy**; a doc diz que in-place não é suportado. Nosso rollback é de código, in-place, via `ctg invoke presenca.upgrade` (RUNBOOK cenário C). Um drill de redeploy + `rollback` exigiria criar um segundo contrato e mexer no artifact principal; ficou fora para não arriscar a evidência. |
 | `ctg wire` | Reexecuta os hooks `postDeploy`, que fazem 3 `check_in` (escritas não idempotentes). Rodar de novo somaria check-ins e quebraria o smoke. Citado no runbook só como o que **não** fazer. |
 | `ctg deploy --dry-run` | Mesma estimativa do `ctg estimate deploy`, que já usamos (e que falha pelo mesmo motivo, FRICTION #9). |
-| `ctg sync-env` | Não há frontend com arquivo de env. |
+| `ctg sync-env` | O front usa o default de testnet do template e lê o artifact direto; não precisa de `.env`. |
 | `ctg zk ...`, `ctg estimate verify`, `@caatinga/zk` | Fora do escopo (provas ZK). |
 | `ctg dev` | Reservado, indisponível na pré-v1. |
-| `@caatinga/client` `invoke`/`buildXdr`/carteiras | Exigem carteira de navegador; as escritas foram feitas pelo CLI. |
+| `@caatinga/client` `buildXdr`, `debugXdr` | Sem caso de uso: as escritas de operação são feitas pelo CLI; no front, `invoke` cobre o check-in. |
 
 ### Pedido "usar `ctg ci` para o workflow"
 

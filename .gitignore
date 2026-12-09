@@ -32,3 +32,6 @@ Thumbs.db
 coverage/
 .vscode/
 .idea/
+
+# Front (web/)
+web/dist

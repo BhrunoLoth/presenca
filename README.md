@@ -67,6 +67,18 @@ npx ctg inspect presenca --network testnet                                      
 
 Procedimentos de recuperação (upgrade falho, migrate esquecido, rollback de código ensaiado, artifact corrompido, rotação da identidade de CI) estão em [`RUNBOOK.md`](RUNBOOK.md).
 
+## Front de apoio (`web/`, fora da avaliação)
+
+> O regulamento da trilha diz que frontend é opcional e **não é avaliado**. O `web/` é só uma vitrine da demo: fica isolado, tem dependências próprias e não entra no CI.
+
+React/Vite, criado a partir do template oficial `react-vite-counter` do Caatinga (carteira, modal e stubs de wallet reaproveitados). Usa `@caatinga/client` (`WalletProvider`, `read`, `invoke`) com os bindings de `bindings/presenca` e o `contractId` de `caatinga.artifacts.json` da raiz, sem cópias nem edição manual. Mostra a versão do contrato, o total de check-ins, os pontos, um botão de check-in (assinado pela carteira do usuário, na testnet) e o painel "Estado preservado após o upgrade" (mesmo contractId, dados da v1 no schema v2, migração preguiçosa).
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:5173 (leitura funciona sem carteira)
+```
+
 ## CI
 
 `.github/workflows/ci.yml` roda em todo PR e push: varredura de segredos, `cargo test`, `ctg build` e `ctg doctor --strict`. Em push na `main` (ou disparo manual) também roda `ctg ci run --strict` (doctor + smoke), `ctg status --strict` e `ctg inspect` contra a testnet.
@@ -87,6 +99,8 @@ contracts/presenca/     contrato Soroban (v2) e testes (incluindo teste com o WA
 fixtures/               WASM v1 exatamente como está na testnet
 scripts/verify-client.ts verificação pela aplicação com @caatinga/client
 RUNBOOK.md              operação e recuperação
+web/                    front de apoio (não avaliado), isolado do CI
+docs/submissao.md       texto de submissão e roteiro do vídeo
 bindings/               bindings TS gerados pelo ctg generate (nunca editados à mão)
 .github/workflows/      CI
 caatinga.config.ts      contratos, redes, hooks e smoke reads do Caatinga
