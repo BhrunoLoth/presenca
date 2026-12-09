@@ -28,6 +28,7 @@ Métricas exigidas pela trilha, atualizadas a cada etapa. Horários em BRT (UTC-
 | README testado num clone limpo | 09/12/2026 18:52–18:58 | `ops/logs/08-clean-clone-readme.txt` |
 | `ops/doctor-final.txt` (strict, ready) | 09/12/2026 19:00 | `ops/doctor-final.txt` |
 | Front `web/` lendo a testnet | 09/12/2026 19:09 | navegador local; build `vite` ok |
+| Check-in e2e via `@caatinga/client` `invoke` + `CaatingaWalletAdapter` (conta descartável) | 09/12/2026 22:28 | `ops/logs/10-e2e-checkin-wallet-adapter.txt` (status `confirmed`, total 4 → 5 → 6) |
 | Drill de rollback v2 → v1 → v2 | 09/12/2026 18:44:51–18:47 | `ops/logs/06-rollback-drill.txt` |
 
 **Do upgrade ao smoke v2 verde:** 1 min 10 s (18:41:21 → 18:42:31), incluindo a leitura que confirma o bloqueio `NotMigrated` antes do `migrate`.
@@ -86,7 +87,7 @@ Feita em 09/12/2026 ao fim da Etapa 2, comparando `npx ctg --help` (3.14.1) e a 
 | `ctg upgrade --no-build --expected-hash` | roll-forward com WASM já verificado | Etapa 2 | `06-rollback-drill.txt` (passo E) |
 | `ctg migrate artifacts` | migra só o schema do arquivo de artifacts | Etapa 2 | `07-migrate-artifacts.txt` ("already at current schema version") |
 | `@caatinga/client` (`createCaatingaClient`, `read`, `simulate`) | leitura sem carteira, contractId pelo artifact | Etapa 2, CI | `scripts/verify-client.ts`, `05-verify-client-v2.txt` |
-| `@caatinga/client/react` (`WalletProvider`, `useWallet`), adapter Stellar Wallets Kit, `walletStubViteAliases`, `invoke()` | front de apoio a partir do template `react-vite-counter` | Etapa 4 (`web/`, não avaliado) | leitura ao vivo conferida no navegador; `invoke` de `check_in` implementado, mas não exercitado por nós (exige a carteira do usuário) |
+| `@caatinga/client/react` (`WalletProvider`, `useWallet`), adapter Stellar Wallets Kit, `walletStubViteAliases`, `invoke()` | front de apoio a partir do template `react-vite-counter` | Etapa 4 (`web/`, não avaliado) | leitura ao vivo conferida no navegador; `invoke` de `check_in` exercitado por `scripts/e2e-checkin.ts` com adapter de conta descartável (`10-e2e-checkin-wallet-adapter.txt`); o clique com Freighter/xBull fica como passo manual no README |
 | `ctg generate` (regeneração com SDK fixado) | bindings coerentes com o SDK do projeto | Etapa 4 | `ops/logs/09-regenerate-bindings-sdk16.txt` |
 | `@caatinga/core` (`defineConfig`, tipos `CaatingaArtifacts`) | config tipada | todas | `caatinga.config.ts`, `scripts/verify-client.ts` |
 | `--no-resolve-aliases` | passar string literal que parece alias | Etapa 2 | rollback no drill (FRICTION #14) |

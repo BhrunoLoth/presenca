@@ -1,0 +1,10 @@
+# 1ª execução (antes de desembrulhar o Result do invoke): check-in confirmado, tx fa8fbd01a12e26f75fe282112577ace2e5dff40d0e2f56dfdf64a0522c631b8f, total 4 -> 5; falhou só a checagem do retorno ({"value":1}).
+# 2ª execução:
+conta descartável: GBLGGYEHXLE6CEZ4Q5WIHRN4UQQOLTIYHJC4YQ5VRYS67GUV3IZW57FB
+friendbot: conta financiada
+total antes: 5
+OK   invoke check_in: status=confirmed hash=43971cda11778da2d4e2fdb62020693ffdd7c37fbfe7c573bf7b369605fb1f8e
+OK   retorno do check_in: result={"value":1}
+OK   attendee(conta nova): {"checkins":1,"last_ledger":6166361,"points":10}
+OK   total +1: 5 -> 6
+e2e-checkin: check-in assinado e confirmado via @caatinga/client invoke

@@ -38,8 +38,10 @@ function check(name: string, actual: unknown, expected: unknown) {
 const meta = await presenca.simulate<number>("version");
 console.log(`contractId (via artifacts): ${meta.contractId}`);
 check("version", meta.result, expectedVersion);
-// 3 check-ins de seed (v1) + 1 de outra conta feito na v2 durante o drill de rollback.
-check("total", await presenca.read<number>("total"), 4);
+// 3 check-ins de seed (v1) + 1 de outra conta na v2 (drill de rollback). Pode crescer com o e2e/front, então >= 4.
+const total = await presenca.read<number>("total");
+check("total >= 4", Number(total) >= 4, true);
+console.log(`     total atual: ${total}`);
 check("checkins(admin v1)", await presenca.read<number>("checkins", { attendee: ADMIN_V1 }), 3);
 
 if (expectedVersion >= 2) {

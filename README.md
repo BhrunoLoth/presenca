@@ -81,6 +81,16 @@ npm install
 npm run dev        # http://localhost:5173 (leitura funciona sem carteira)
 ```
 
+Sem carteira, os números da tela são dados reais da testnet, lidos ao vivo por simulação no Soroban RPC (`read` do `@caatinga/client` com a conta nula; nada é assinado nem enviado).
+
+**Check-in pela carteira (passo manual, com a sua carteira):**
+
+1. Instale Freighter ou xBull, selecione a rede **Testnet** e use uma conta com XLM de testnet (o friendbot financia: `https://friendbot.stellar.org/?addr=G...`).
+2. Com `npm run dev` rodando, clique em **Connect** (canto superior direito) e escolha a carteira.
+3. Clique em **Fazer check-in** e aprove a assinatura na carteira. O painel mostra o hash da transação e os números se atualizam (+1 check-in, +10 pontos).
+
+O mesmo caminho (`invoke` do `@caatinga/client` com um `CaatingaWalletAdapter`) é testado sem carteira de navegador por `npm run e2e:checkin` (`scripts/e2e-checkin.ts`): o adapter assina com uma conta descartável criada em memória e financiada pelo friendbot, a chave nunca vai para disco. Saída em `ops/logs/10-e2e-checkin-wallet-adapter.txt`. Cada execução soma 1 check-in on-chain, por isso o smoke e o `verify-client` checam `total >= 4`.
+
 ## CI
 
 `.github/workflows/ci.yml` roda em todo PR e push: varredura de segredos, `cargo test`, `ctg build` e `ctg doctor --strict`. Em push na `main` (ou disparo manual) também roda `ctg ci run --strict` (doctor + smoke), `ctg status --strict` e `ctg inspect` contra a testnet.

@@ -13,7 +13,8 @@
     "doctor:testnet": "ctg doctor --network testnet --all-networks",
     "status": "ctg status",
     "check:secrets": "bash scripts/check-secrets.sh",
-    "verify:client": "tsx scripts/verify-client.ts"
+    "verify:client": "tsx scripts/verify-client.ts",
+    "e2e:checkin": "tsx scripts/e2e-checkin.ts"
   },
   "devDependencies": {
     "@caatinga/cli": "^3.14.1",

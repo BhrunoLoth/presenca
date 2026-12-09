@@ -21,7 +21,7 @@ Presença é um contrato Soroban de check-in na Stellar Testnet, feito do zero c
 - **CI no GitHub Actions:** testes (incluindo um que roda o WASM v1 real), `ctg build`, `ctg doctor --strict` e, na testnet, `ctg identity import` com uma identidade de CI sem poder de admin, `ctg ci run --strict`, `status --strict` e `inspect`.
 - **Recuperação:** `RUNBOOK.md` com 5 cenários. O rollback de código v2 → v1 → v2 foi ensaiado na testnet sem perda de dados (a v2 grava também as chaves da v1 durante a transição).
 - **Evidências:** `ops/doctor-inicial.txt`, `ops/doctor-final.txt` e `ops/logs/` (deploy, upgrade, drill, clone limpo).
-- **Métricas e atritos:** `METRICS.md` com o tempo até o primeiro deploy (20 min 52 s) e a auditoria comando a comando do Caatinga (usados e ignorados, com motivo). `FRICTION-LOG.md` tem 21 entradas com horário, impacto e sugestão. As principais: `inspect` não detecta divergência on-chain após rollback, `estimate deploy` simula sem enviar o WASM, e o hash é tratado como alias no `invoke`.
+- **Métricas e atritos:** `METRICS.md` com o tempo até o primeiro deploy (20 min 52 s) e a auditoria comando a comando do Caatinga (usados e ignorados, com motivo). `FRICTION-LOG.md` tem 22 entradas com horário, impacto e sugestão. As principais: `inspect` não detecta divergência on-chain após rollback, `estimate deploy` simula sem enviar o WASM, e o hash é tratado como alias no `invoke`.
 
 **Limitações declaradas**
 
@@ -43,4 +43,4 @@ Gravar a tela com terminal e navegador lado a lado. Os comandos abaixo são reai
 | 1:40–2:05 | Terminal: `npx ctg smoke --network testnet --source admin` e `npx tsx scripts/verify-client.ts` | "Smoke com 6 asserções e a mesma checagem pela aplicação, via `@caatinga/client`." |
 | 2:05–2:35 | `RUNBOOK.md` (cenário C) e `ops/logs/06-rollback-drill.txt` | "Rollback ensaiado: voltamos o código para a v1 pelo hash do histórico, sem perder dados, e retornamos para a v2. O smoke detectou a divergência; o `inspect` não, e isso está no friction log." |
 | 2:35–2:55 | GitHub Actions (run verde) | "O CI roda testes, `doctor --strict`, `ci run --strict` e `inspect` com uma identidade sem poder de admin." |
-| 2:55–3:00 | `METRICS.md` e `FRICTION-LOG.md` | "Métricas, auditoria de comandos e 21 atritos documentados." |
+| 2:55–3:00 | `METRICS.md` e `FRICTION-LOG.md` | "Métricas, auditoria de comandos e 22 atritos documentados." |
