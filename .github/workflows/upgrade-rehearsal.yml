@@ -88,7 +88,11 @@ jobs:
         run: |
           set -o pipefail
           ID_BEFORE=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
+          # O WASM v1 copiado no passo 1 é mais novo que os fontes: sem apagar, o cargo (com cache)
+          # acha que está atualizado e o --expected-hash da v2 falha.
+          rm -f "$WASM"
           npx ctg build presenca 2>&1 | tee -a "$LOG"
+          sha256sum "$WASM" | tee -a "$LOG"
           npx ctg upgrade presenca --network testnet --source rehearsal --no-build --expected-hash "$V2_HASH" 2>&1 | tee -a "$LOG"
           ID_AFTER=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
           echo "contractId antes: $ID_BEFORE / depois: $ID_AFTER" | tee -a "$LOG"
