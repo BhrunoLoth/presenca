@@ -17,6 +17,10 @@ Métricas exigidas pela trilha, atualizadas a cada etapa. Horários em BRT (UTC-
 | `ctg build app` | 09/12/2026 17:45:03–17:47:07 | `ops/logs/00-build-app.txt` (primeira compilação ~2 min) |
 | Primeiro `ctg deploy` bem-sucedido | 09/12/2026 17:47:38 | `ops/logs/01-deploy-app.txt`; `deployedAt` 2026-12-09T20:47:38.753Z no artifact |
 
+| Contrato `presenca` v1: testes unitários (5) | 09/12/2026 18:05 | `cargo test`, 5 passed |
+| Deploy completo da v1 com hooks | 09/12/2026 18:10:26–18:10:58 | `ops/logs/02-deploy-presenca-v1.txt` (~32 s com 3 invokes e 3 leituras) |
+| `ctg doctor --strict` = ready | 09/12/2026 18:14 | `ops/logs/02-doctor-strict-v1.txt` |
+
 **Tempo até o primeiro `ctg deploy`:** **20 min 52 s** (17:26:46 → 17:47:38 BRT).
 
 Composição honesta: ~10 min se perderam porque o primeiro ambiente (container Linux) não tinha Stellar CLI, e foi preciso passar para a máquina local e instalar a toolchain do zero no Windows. Do `ctg build` ao deploy confirmado foram ~2 min 35 s, dos quais ~2 min de compilação Rust a frio. O `ctg deploy` em si levou ~14 s.
@@ -58,14 +62,15 @@ Meta da equipe: usar o máximo possível do kit em cada etapa, com evidência.
 | `ctg status` | usado | 0 | `ops/logs/01-verify-app.txt` |
 | `ctg inspect` | usado | 0 | on-chain reachable, WASM local = artifact, `ops/logs/01-verify-app.txt` |
 | `ctg identity` | avaliado | 0 | só tem `export`/`import`; não cria identidade, a chave saiu de `stellar keys generate` (friction #5) |
-| `ctg doctor --strict` | planejado | 1 e 4 | doctor final |
-| `ctg deploy` (com `deployArgs`, `postDeploy`, `postDeployRead`) | planejado | 1 | deploy v1 com seed |
-| `ctg smoke` | planejado | 1 e 2 | verificação com expect DSL |
-| `ctg identity export/import` | planejado | 1 | identidade de CI sem poder de admin |
-| `ctg ci run --strict` | planejado | 1 | GitHub Actions |
+| `ctg deploy` (grafo completo, `deployArgs`, `postDeploy`, `postDeployRead`) | usado | 1 | v1 `CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX`; 3 `check_in` com expect 1/2/3 e 3 leituras |
+| `ctg smoke` | usado | 1 | 3 leituras (`version`, `total`, `admin` com `matches`) |
+| `ctg read --expect` | usado | 1 | `checkins(admin)` = 3 |
+| `ctg generate` | usado | 1 | bindings em `bindings/` para o `doctor --strict` |
+| `ctg doctor --strict` | usado | 1 | ready, `ops/logs/02-doctor-strict-v1.txt`; também no CI |
+| `ctg identity export` | usado | 1 | identidade `ci` exportada de diretório isolado |
+| `ctg identity import` / `ctg ci run --strict` | no CI | 1 | dependem do secret no GitHub |
 | `ctg upgrade --expected-hash --generate` | planejado | 2 | v1 → v2 in-place |
 | `ctg invoke` | planejado | 2 e 3 | `migrate()` e rollback de código |
-| `ctg read --expect` | planejado | 2 | leituras pontuais com asserção |
 | `ctg generate` | planejado | 2 | bindings TS via `upgrade --generate` |
 | `ctg wire` | planejado | 3 | reexecutar hooks na recuperação |
 | `ctg rollback --to` | planejado | 3 | drill de redeploy (rollback lógico) |
@@ -80,3 +85,4 @@ Meta da equipe: usar o máximo possível do kit em cada etapa, com evidência.
 | Data/hora (BRT) | Comando | Resultado |
 |---|---|---|
 | 09/12 17:28 | `npm test` (cargo test do scaffold) | 2 passed, 0 failed (primeira compilação ~1m37s) |
+| 09/12 18:05 | `cargo test` (presenca v1) | 5 passed, 0 failed (compilação a frio ~2m46s no Windows) |

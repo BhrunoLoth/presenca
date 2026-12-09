@@ -4,7 +4,7 @@ Contrato Soroban de check-in na **Stellar Testnet**, construído para demonstrar
 
 Projeto da equipe **Valhalla/FoxCorp** para a trilha presencial **Production-Grade Soroban** do Caatinga Bounties (dez/2026).
 
-> **Status:** Etapa 0, repositório base. O contrato ainda é o stub do scaffold (`app`: `hello`, `version`). As seções marcadas com _(em breve)_ serão preenchidas conforme as etapas forem concluídas, sempre com logs reais em `ops/`.
+> **Status:** Etapa 1 concluída. Contrato `presenca` v1 na testnet: [`CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX`](https://stellar.expert/explorer/testnet/contract/CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX), com seed de 3 check-ins verificado por hooks e smoke. Upgrade v2 e runbook nas próximas etapas, sempre com logs reais em `ops/`.
 
 ## O que a demo vai provar
 
@@ -22,10 +22,10 @@ Projeto da equipe **Valhalla/FoxCorp** para a trilha presencial **Production-Gra
 |---|---|---|
 | Node.js | 22+ | |
 | Rust | 1.91.1+ com target `wasm32v1-none` | `rustup target add wasm32v1-none` |
-| Stellar CLI | 28.x | necessário para `ctg build/deploy/upgrade` |
+| Stellar CLI | 28.x (CI) / 30.0.1 (máquina local) | necessário para `ctg build/deploy/upgrade` |
 | Caatinga CLI | 3.14.1 | instalado via `npm install` (devDependency) |
 
-No Windows, use **WSL/Ubuntu**. Os scripts npm usam sintaxe de shell POSIX.
+No Windows funciona nativo (testado: winget para Node e Stellar CLI, Rust com host `x86_64-pc-windows-gnu`, sem Visual Studio). Os scripts npm usam sintaxe POSIX, então no PowerShell chame `npx ctg ...` direto.
 
 ## Rodando do zero
 
@@ -37,21 +37,41 @@ npm test                         # testes Rust do contrato
 npx ctg doctor --network testnet # diagnóstico do ambiente
 ```
 
-Deploy na testnet _(em breve, Etapa 1)_:
+Deploy na testnet (cria um contrato novo, com você como admin):
 
 ```bash
-stellar keys generate admin --fund --network testnet
-npx ctg build
-npx ctg deploy --network testnet --source admin
-npx ctg smoke --network testnet --source admin
+stellar keys generate admin --fund --network testnet   # chave fica fora do repo (~/.config/stellar)
+npx ctg build presenca
+npx ctg deploy --network testnet --source admin        # deploy completo: construtor + 3 check-ins (postDeploy) + conferência (postDeployRead)
+npx ctg smoke --network testnet --source admin         # version = 1, total = 3, admin válido
+npx ctg read presenca.checkins --network testnet --source admin --expect 3 -- --attendee admin
+npx ctg status --network testnet
+npx ctg inspect presenca --network testnet
 ```
 
+Rode `ctg deploy` **sem** nome de contrato: só o deploy completo executa os hooks de seed.
+
 Upgrade v1 → v2 _(em breve, Etapa 2)_ e procedimentos de recuperação em `RUNBOOK.md` _(em breve, Etapa 3)_.
+
+## CI
+
+`.github/workflows/ci.yml` roda em todo PR e push: varredura de segredos, `cargo test`, `ctg build` e `ctg doctor --strict`. Em push na `main` (ou disparo manual) também roda `ctg ci run --strict` (doctor + smoke), `ctg status --strict` e `ctg inspect` contra a testnet.
+
+A testnet usa a identidade `ci`, **separada do admin e sem poder de upgrade**. Ela entra no GitHub como o secret `CAATINGA_CI_STELLAR_CONFIG_B64`, gerado assim (num diretório que só contém a identidade `ci`, para a chave admin nunca sair da máquina):
+
+```bash
+export STELLAR_CONFIG_HOME=~/presenca-ci-secret/stellar-config   # fora do repo
+stellar keys generate ci --network testnet --fund
+npx ctg identity export > ~/presenca-ci-secret/CAATINGA_CI_STELLAR_CONFIG_B64.txt
+# conteúdo do arquivo -> GitHub > Settings > Secrets and variables > Actions > CAATINGA_CI_STELLAR_CONFIG_B64
+```
 
 ## Estrutura
 
 ```
-contracts/app/          contrato Soroban (stub do scaffold; vira contracts/presenca)
+contracts/presenca/     contrato Soroban (v1) e testes unitários
+bindings/               bindings TS gerados pelo ctg generate (nunca editados à mão)
+.github/workflows/      CI
 caatinga.config.ts      contratos, redes, hooks e smoke reads do Caatinga
 caatinga.artifacts.json contractIds e wasmHash por rede (gerado pelo ctg, nunca editado à mão)
 ops/                    evidências: saídas do ctg doctor e logs de deploy/upgrade
@@ -63,13 +83,15 @@ METRICS.md              métricas de uso exigidas pela trilha
 ## Segurança
 
 - Nenhuma chave, seed ou export de identidade é versionado. O `.gitignore` bloqueia `.stellar/`, `*.b64`, `.env*` e arquivos de seed; `npm run check:secrets` falha se algo parecido com uma chave secreta Stellar aparecer em arquivo versionado.
-- A identidade usada no CI será separada da identidade de admin e não poderá fazer upgrade.
+- A identidade usada no CI (`ci`) é separada da identidade de admin e não pode fazer upgrade; o export dela contém só `identity/ci.toml`.
 
 ## Evidências
 
 - `ops/doctor-inicial.txt`: primeira execução do `ctg doctor`, logo após o `init`.
 - `ops/doctor-final.txt` _(em breve)_.
-- `ops/logs/` _(em breve)_: deploy v1, upgrade v2, drill de rollback.
+- `ops/doctor-com-identidade.txt` e `ops/logs/02-doctor-strict-v1.txt`: doctor com identidade e estrito.
+- `ops/logs/01-*`: primeiro deploy (stub `app`). `ops/logs/02-*`: build, estimate, deploy v1 com hooks, generate, smoke, read, status e inspect.
+- Upgrade v2 e drill de rollback _(em breve)_.
 
 ## Licença
 
