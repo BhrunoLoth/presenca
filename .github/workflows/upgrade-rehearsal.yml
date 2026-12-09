@@ -140,6 +140,13 @@ jobs:
           npx ctg inspect presenca --network testnet 2>&1 | tee -a "$LOG"
           node -e 'const c=require("./caatinga.artifacts.json").networks.testnet.contracts.presenca; console.log(JSON.stringify({contractId:c.contractId,wasmHash:c.wasmHash,upgradeStrategy:c.upgradeStrategy,history:c.history.map(h=>({wasmHash:h.wasmHash,upgradeType:h.upgradeType}))},null,2))' | tee -a "$LOG"
 
+      # Logs de Actions exigem login; a anotação de erro fica visível para qualquer um no resumo do run.
+      - name: Resumo da falha (anotação pública)
+        if: failure()
+        run: |
+          tail -c 3000 "$LOG" 2>/dev/null | grep -v -i 'untested|Pin Stellar' | tail -n 25 | sed ':a;N;$!ba;s/%/%25/g;s/
+/%0A/g' | sed 's/^/::error title=Ensaio de upgrade falhou::/'
+
       - name: Publicar evidências do ensaio
         if: always()
         uses: actions/upload-artifact@v4
