@@ -1,6 +1,6 @@
 # Runbook de operação e recuperação: `presenca` (Stellar Testnet)
 
-Procedimentos curtos para quem opera o contrato. Cada cenário diz como **detectar**, o que **fazer** e como **conferir**. O cenário C foi ensaiado de verdade na testnet em 09/12/2026 (log: [`ops/logs/06-rollback-drill.txt`](ops/logs/06-rollback-drill.txt)).
+Procedimentos curtos para quem opera o contrato. Cada cenário diz como **detectar**, o que **fazer** e como **conferir**. Os cenários C e F foram ensaiados de verdade na testnet em 09/12/2026 (logs: [`ops/logs/06-rollback-drill.txt`](ops/logs/06-rollback-drill.txt) e [`ops/logs/11-drift-detection-drill.txt`](ops/logs/11-drift-detection-drill.txt)).
 
 ## Referência rápida
 
@@ -21,6 +21,7 @@ Verificação padrão (use no fim de todo cenário):
 ```bash
 npx ctg smoke --network testnet --source admin        # 6 leituras com expect
 npx tsx scripts/verify-client.ts                       # mesma checagem pela camada de aplicação
+npm run drift                                          # hash do WASM ATIVO on-chain = artifact (cenário F)
 npx ctg inspect presenca --network testnet
 ```
 
@@ -78,9 +79,16 @@ npx ctg read presenca.checkins --network testnet --source admin --expect 3 -- --
 ```
 O `ctg smoke` vai **falhar** (ele espera a v2), e isso é o esperado: o smoke denuncia que produção não está na versão do repo.
 
-**Atenção:** `ctg rollback` **não** serve aqui (só cobre histórico de redeploy). E `ctg inspect`/`ctg status` continuam mostrando o hash v2 do artifact durante o rollback, porque o kit não compara o hash on-chain. Anote o rollback no PR ou no canal da equipe; não edite o artifact à mão.
+**Atenção:** `ctg rollback` **não** serve aqui (só cobre histórico de redeploy). E `ctg inspect`/`ctg status` continuam mostrando o hash v2 do artifact durante o rollback, porque o kit não compara o hash on-chain. Quem acusa é o `npm run drift` (cenário F), que também quebra o CI enquanto o rollback durar: isso é proposital. Anote o rollback no PR ou no canal da equipe; não edite o artifact à mão.
 
-**Voltar para a v2 (roll-forward):**
+**Voltar para a v2 (roll-forward), forma recomendada:** o artifact nunca deixou de dizer v2, então basta reativar o hash v2 com o mesmo `invoke`. Assim o `history[]` não ganha uma entrada falsa "v2 substituída por v2" (FRICTION-LOG #16). Ensaiado em 09/12 (`ops/logs/11-drift-detection-drill.txt`, ~1 min no total):
+```bash
+npx ctg invoke presenca.upgrade --network testnet --source admin --no-resolve-aliases   -- --new_wasm_hash 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+npx ctg invoke presenca.migrate --network testnet --source admin   # no-op: retorna 2
+npm run drift                                                      # volta a dar OK
+```
+
+**Alternativa com `ctg upgrade`** (usada no primeiro ensaio; faz upload e grava uma entrada extra em `history[]`):
 ```bash
 git checkout v2.0.0 && npx ctg build presenca     # ou use o build já verificado
 npx ctg upgrade presenca --network testnet --source admin --no-build \
@@ -118,10 +126,24 @@ Atualize o secret `CAATINGA_CI_STELLAR_CONFIG_B64` em GitHub > Settings > Secret
 
 **Conferir:** rode o workflow `CI` manualmente (Actions > CI > Run workflow); o passo `ctg identity import` deve mostrar o endereço novo.
 
+## F. Deriva entre o código on-chain e o artifact
+
+**Detectar:** `npm run drift` (ou o passo "Deriva on-chain x artifact" do CI) sai com erro `DERIVA`. O script lê o hash do WASM ativo na instância do contrato pelo Soroban RPC e compara com `caatinga.artifacts.json`; `ctg inspect` e `ctg status` não fazem essa comparação (FRICTION-LOG #15).
+- `rodando um código ANTERIOR do history[n]`: houve rollback in-place (cenário C) e ninguém voltou.
+- `hash on-chain não está no artifact nem no history[]`: alguém fez upgrade fora deste repo, ou o artifact local está desatualizado (`git pull`).
+
+**Fazer:**
+1. Confirme a versão ativa: `npx ctg read presenca.version --network testnet --source admin`.
+2. Se foi um rollback consciente, mantenha o CI vermelho até o roll-forward e siga o cenário C.
+3. Se foi um rollback esquecido, faça o roll-forward do cenário C.
+4. Se o hash é desconhecido, **não** faça upgrade por cima: descubra a origem do WASM (quem tem a chave admin) antes de qualquer ação.
+
+**Conferir:** `npm run drift` dá OK e a verificação padrão passa.
+
 ---
 
 ## Riscos conhecidos
 
 - **Escrita durante rollback (cenário C):** check-ins feitos com a v1 ativa não atualizam `Stats`/`AttendeeV2`. Mitigação atual: pausar escritas durante o rollback. Correção futura: uma função admin de reconciliação na v3, junto com a remoção das chaves v1 (fase "contract" do expand/contract).
 - **TTL:** toda escrita estende o TTL das chaves para 60 dias. Participantes sem atividade por mais tempo que isso podem ter dados arquivados; restaurar exige `RestoreFootprint` (o `@caatinga/client` oferece `invoke(..., { restore: true })`).
-- **Artifact vs on-chain:** depois de um rollback por `invoke`, o artifact fica divergente do código on-chain até o roll-forward. O kit não detecta isso hoje (FRICTION-LOG #15).
+- **Artifact vs on-chain:** depois de um rollback por `invoke`, o artifact fica divergente do código on-chain até o roll-forward. O kit não detecta isso hoje (FRICTION-LOG #15); `scripts/drift-check.ts` cobre a lacuna e roda no CI.

@@ -1,0 +1,138 @@
+# Drill de detecção de deriva: rollback in-place v2 -> v1 -> v2 (testnet), 09/12/2026
+# Objetivo: provar que scripts/drift-check.ts acusa o rollback que ctg inspect/status não veem (FRICTION #15)
+# e que o roll-forward por invoke mantém o history[] do artifact honesto (evita FRICTION #16).
+
+$ npx tsx scripts/drift-check.ts --network testnet  [09/12 22:42:09 BRT]
+drift-check em testnet (https://soroban-testnet.stellar.org)
+  contrato:         presenca (CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX)
+  artifact wasm:    81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+  on-chain wasm:    81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+  resultado:        OK, o código ativo é o do artifact (81233862…195c)
+drift-check: código on-chain confere com o artifact
+(exit 0)
+
+## A. Rollback de código para a v1 (RUNBOOK C)
+
+$ npx ctg invoke presenca.upgrade --network testnet --source admin --no-resolve-aliases -- --new_wasm_hash c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135  [09/12 22:42:14 BRT]
+ℹ Network: testnet (flag)
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: upgrade
+
+ℹ null
+(exit 0)
+
+$ npx ctg read presenca.version --network testnet --source admin --expect 1  [09/12 22:42:22 BRT]
+ℹ Network: testnet (flag)
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: version
+
+ℹ 1
+✔ Expect passed for presenca.version
+(exit 0)
+
+## B. O que o kit mostra durante o rollback
+
+$ npx ctg inspect presenca --network testnet  [09/12 22:42:27 BRT]
+ℹ Network: testnet (flag)
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+ℹ Inspect: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ Artifact WASM hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+ℹ Deployed at: 2026-12-09T21:46:38.037Z
+ℹ History entries: 2
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+(exit 0)
+
+$ npx ctg status --network testnet --strict  [09/12 22:42:30 BRT]
+✔ Project: presenca
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────
+ℹ presenca  CDVXC…ZKVX   81233862   ✓         fresh     —
+(exit 0)
+
+## C. drift-check durante o rollback (deve FALHAR)
+
+$ npx tsx scripts/drift-check.ts --network testnet  [09/12 22:42:34 BRT]
+drift-check em testnet (https://soroban-testnet.stellar.org)
+  contrato:         presenca (CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX)
+  artifact wasm:    81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+  on-chain wasm:    c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135
+  resultado:        DERIVA: a rede roda um código ANTERIOR do history[0] (substituído em 2026-12-09T21:41:36.702Z). Provável rollback in-place por `ctg invoke <c>.upgrade` (RUNBOOK cenário C).
+drift-check: 1 contrato(s) com deriva. Ver RUNBOOK.md, cenário F.
+(exit 1)
+
+## D. Roll-forward para a v2 por invoke (artifact já diz v2; nada a registrar)
+
+$ npx ctg invoke presenca.upgrade --network testnet --source admin --no-resolve-aliases -- --new_wasm_hash 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c  [09/12 22:42:38 BRT]
+ℹ Network: testnet (flag)
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: upgrade
+
+ℹ null
+(exit 0)
+
+$ npx ctg invoke presenca.migrate --network testnet --source admin  [09/12 22:42:47 BRT]
+ℹ Network: testnet (flag)
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: migrate
+
+ℹ 2
+(exit 0)
+
+## E. Conferência
+
+$ npx tsx scripts/drift-check.ts --network testnet  [09/12 22:42:58 BRT]
+drift-check em testnet (https://soroban-testnet.stellar.org)
+  contrato:         presenca (CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX)
+  artifact wasm:    81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+  on-chain wasm:    81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+  resultado:        OK, o código ativo é o do artifact (81233862…195c)
+drift-check: código on-chain confere com o artifact
+(exit 0)
+
+$ npx ctg smoke --network testnet --source admin  [09/12 22:43:02 BRT]
+ℹ Network: testnet (flag)
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+Warning: Stellar CLI 30.0.1 is newer than the last-tested 28.0.0; proceeding without compatibility guarantees.
+  Pin Stellar CLI to the last-tested version, or update Caatinga after re-running the parser fixtures.
+✔ presenca.version
+✔ presenca.schema_version
+✔ presenca.total
+✔ presenca.admin
+✔ presenca.checkins
+✔ presenca.attendee
+✔ Smoke passed (6 reads)
+(exit 0)
+
+$ git diff --stat -- caatinga.artifacts.json  [09/12 22:43:09 BRT]
+(exit 0)
