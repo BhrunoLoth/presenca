@@ -13,8 +13,9 @@ Projeto da equipe **Valhalla/FoxCorp** para a trilha presencial **Production-Gra
 | v1 | Deploy do contrato `presenca` com admin no construtor e seed de 3 check-ins | `build`, `estimate deploy`, `deploy` (`deployArgs`, `postDeploy`, `postDeployRead`), `smoke`, `status` |
 | v1 → v2 | Upload do novo WASM e troca de código **no mesmo contrato** | `upgrade --expected-hash`, `invoke presenca.migrate`, `inspect` |
 | Verificação | Dados da v1 continuam lá no novo schema (`total = 3`, `points = 30`, `version = 2`) | `smoke` (expect DSL), `ci run --strict` |
-| Recuperação | Volta de código para a v1 e retorno para a v2, documentado e ensaiado | `invoke presenca.upgrade`, `rollback` (drill de redeploy), `wire` |
-| CI | Build, testes, doctor estrito e smoke na testnet a cada push | `ci run`, `doctor --strict`, `identity export/import` |
+| Recuperação | Volta de código para a v1 e retorno para a v2, documentado e ensaiado duas vezes | `invoke presenca.upgrade`, `upgrade --no-build --expected-hash` |
+| Deriva | Detecta quando o código **ativo on-chain** não é o do artifact (rollback esquecido, upgrade fora do repo), coisa que `ctg inspect` não compara | `scripts/drift-check.ts` com `loadConfig`/`readArtifacts`/`resolveNetwork` do `@caatinga/core` |
+| CI | Build, testes, doctor estrito, smoke, deriva e evidências baixáveis da testnet a cada push | `ci run --strict`, `doctor --strict`, `status --json`, `identity import` |
 
 ## Pré-requisitos
 
@@ -62,10 +63,15 @@ npx ctg read presenca.attendee --network testnet --source admin -- --attendee ad
 npx ctg invoke presenca.migrate --network testnet --source admin                     # admin, idempotente
 npx ctg smoke --network testnet --source admin                                        # 6 leituras da v2
 npx tsx scripts/verify-client.ts                                                      # mesma checagem via @caatinga/client
+npm run drift                                                                         # hash do WASM ativo on-chain = artifact
 npx ctg inspect presenca --network testnet                                            # mesmo ID, history in-place
 ```
 
-Procedimentos de recuperação (upgrade falho, migrate esquecido, rollback de código ensaiado, artifact corrompido, rotação da identidade de CI) estão em [`RUNBOOK.md`](RUNBOOK.md).
+Procedimentos de recuperação (upgrade falho, migrate esquecido, rollback de código ensaiado, artifact corrompido, rotação da identidade de CI, deriva on-chain) estão em [`RUNBOOK.md`](RUNBOOK.md).
+
+### Deriva on-chain x artifact (`npm run drift`)
+
+`ctg inspect` e `ctg status` conferem o artifact contra o WASM **local**, não contra o código que está ativo no contrato. Depois de um rollback por `invoke` eles seguem dizendo que está tudo certo (FRICTION-LOG #15). O `scripts/drift-check.ts` lê a ledger entry da instância do contrato pelo Soroban RPC e compara o hash ativo com `caatinga.artifacts.json`. Se o hash bate com uma entrada antiga de `history[]`, ele diz que houve rollback; se não bate com nada, diz que houve upgrade fora do repo. Sai com 1 nos dois casos, então o CI fica vermelho enquanto a produção não estiver na versão do repo. Ensaio real na testnet: [`ops/logs/11-drift-detection-drill.txt`](ops/logs/11-drift-detection-drill.txt).
 
 ## Front de apoio (`web/`, fora da avaliação)
 
@@ -93,7 +99,7 @@ O mesmo caminho (`invoke` do `@caatinga/client` com um `CaatingaWalletAdapter`) 
 
 ## CI
 
-`.github/workflows/ci.yml` roda em todo PR e push: varredura de segredos, `cargo test`, `ctg build` e `ctg doctor --strict`. Em push na `main` (ou disparo manual) também roda `ctg ci run --strict` (doctor + smoke), `ctg status --strict` e `ctg inspect` contra a testnet.
+`.github/workflows/ci.yml` roda em todo PR e push: varredura de segredos, `cargo test`, testes dos scripts de operação, `ctg build` e `ctg doctor --strict`. Em push na `main` (ou disparo manual) também roda contra a testnet `ctg ci run --strict` (doctor + smoke), o `drift-check`, a verificação via `@caatinga/client`, `ctg status --strict` e `ctg inspect`. As saídas desses passos, o `status --json` e o `caatinga.artifacts.json` ficam anexados a cada run como o artifact `testnet-evidence-<sha>` (Actions > run > Artifacts, 30 dias).
 
 A testnet usa a identidade `ci`, **separada do admin e sem poder de upgrade**. Ela entra no GitHub como o secret `CAATINGA_CI_STELLAR_CONFIG_B64`, gerado assim (num diretório que só contém a identidade `ci`, para a chave admin nunca sair da máquina):
 
@@ -110,6 +116,7 @@ npx ctg identity export > ~/presenca-ci-secret/CAATINGA_CI_STELLAR_CONFIG_B64.tx
 contracts/presenca/     contrato Soroban (v2) e testes (incluindo teste com o WASM v1 real)
 fixtures/               WASM v1 exatamente como está na testnet
 scripts/verify-client.ts verificação pela aplicação com @caatinga/client
+scripts/drift-check.ts  deriva entre o WASM ativo on-chain e o artifact (testes em scripts/lib/)
 RUNBOOK.md              operação e recuperação
 web/                    front de apoio (não avaliado), isolado do CI
 docs/submissao.md       texto de submissão e roteiro do vídeo
@@ -134,7 +141,8 @@ METRICS.md              métricas de uso exigidas pela trilha
 - `ops/doctor-final.txt`: doctor estrito final (Status: ready).
 - `ops/doctor-com-identidade.txt` e `ops/logs/02-doctor-strict-v1.txt`: doctor com identidade e estrito.
 - `ops/logs/01-*`: primeiro deploy (stub `app`). `ops/logs/02-*`: build, estimate, deploy v1 com hooks, generate, smoke, read, status e inspect.
-- `ops/logs/03-*` e `04-*`: estado antes do upgrade e upgrade v2 com migrate. `05-*`: check pela aplicação (`@caatinga/client`). `06-*`: drill de rollback. `07-*`: `migrate artifacts` e doctor estrito final da Etapa 2.
+- `ops/logs/03-*` e `04-*`: estado antes do upgrade e upgrade v2 com migrate. `05-*`: check pela aplicação (`@caatinga/client`). `06-*`: drill de rollback. `07-*`: `migrate artifacts` e doctor estrito final da Etapa 2. `08-*`: clone limpo. `09-*`: bindings regenerados. `10-*`: check-in e2e. `11-*`: drill de detecção de deriva (rollback que `inspect`/`status` não veem).
+- Evidências por run do CI: artifact `testnet-evidence-<sha>` em cada execução do workflow na `main`.
 - Auditoria comando a comando (usados e ignorados, com motivo): [`METRICS.md`](METRICS.md).
 
 ## Licença
