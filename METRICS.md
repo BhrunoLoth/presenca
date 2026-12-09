@@ -20,6 +20,14 @@ Métricas exigidas pela trilha, atualizadas a cada etapa. Horários em BRT (UTC-
 | Contrato `presenca` v1: testes unitários (5) | 09/12/2026 18:05 | `cargo test`, 5 passed |
 | Deploy completo da v1 com hooks | 09/12/2026 18:10:26–18:10:58 | `ops/logs/02-deploy-presenca-v1.txt` (~32 s com 3 invokes e 3 leituras) |
 | `ctg doctor --strict` = ready | 09/12/2026 18:14 | `ops/logs/02-doctor-strict-v1.txt` |
+| Contrato v2 + 8 testes (um roda o WASM v1 real) | 09/12/2026 18:38 | `cargo test`, 8 passed |
+| `ctg upgrade --expected-hash` v1 → v2 (mesmo contractId) | 09/12/2026 18:41:21 | `ops/logs/04-upgrade-v2.txt` |
+| `ctg invoke presenca.migrate` (2x, idempotente) | 09/12/2026 18:41:51–18:41:56 | `ops/logs/04-upgrade-v2.txt` |
+| Smoke v2 (6 leituras) verde | 09/12/2026 18:42:31 | `ops/logs/04-upgrade-v2.txt` |
+| Check de aplicação com `@caatinga/client` | 09/12/2026 18:44 | `ops/logs/05-verify-client-v2.txt` |
+| Drill de rollback v2 → v1 → v2 | 09/12/2026 18:44:51–18:47 | `ops/logs/06-rollback-drill.txt` |
+
+**Do upgrade ao smoke v2 verde:** 1 min 10 s (18:41:21 → 18:42:31), incluindo a leitura que confirma o bloqueio `NotMigrated` antes do `migrate`.
 
 **Tempo até o primeiro `ctg deploy`:** **20 min 52 s** (17:26:46 → 17:47:38 BRT).
 
@@ -37,48 +45,64 @@ Contrato `app` (stub do `--minimal`) na testnet: `CCADVQ6I3FHFKXJJCSI3JUIVHMTCY4
 |---|---|---|
 | `@caatinga/cli` | 3.14.1 | `npx ctg version` (dist-tags `latest` e `next` = 3.14.1 no npm em 09/12) |
 | `@caatinga/core` | 3.14.1 | `package-lock.json` |
-| Node.js | 22.23.5 (container) / 24.22.1 (Windows, deploy) | `ctg doctor` |
+| Node.js | 22.23.5 (container) / 24.22.1 (Windows, deploy) / 22 (CI) | `ctg doctor` |
 | npm | 10.9.9 | `npm --version` |
 | rustc / cargo | 1.97.0 (container) / 1.100.1 `x86_64-pc-windows-gnu` (Windows, deploy) | `ctg doctor`, `rustc --version` |
 | Target WASM | `wasm32v1-none` | `ctg doctor` |
 | soroban-sdk | 27.0.6 | `contracts/app/Cargo.toml` (gerado pelo scaffold) |
-| `@stellar/stellar-sdk` | 17.5.0 | `ctg doctor` (aviso: testado até 16.0.1) |
+| `@stellar/stellar-sdk` | 16.0.1 (instalado na Etapa 2) | `ctg doctor`; antes aparecia 17.5.0 sem estar no projeto (FRICTION #18) |
 | Stellar CLI | 30.0.1 | `stellar --version` (winget `Stellar.StellarCLI`; doctor avisa: testado até 28.0.0) |
 
-## Comandos do Caatinga
+## Comandos do Caatinga: auditoria comando a comando
 
-Meta da equipe: usar o máximo possível do kit em cada etapa, com evidência.
+Feita em 09/12/2026 ao fim da Etapa 2, comparando `npx ctg --help` (3.14.1) e a documentação oficial (`docs/cli.md`, `docs/config.md`, `docs/automation.md`, `docs/client.md`, `docs/tutorials/contract-upgrade.md` no commit `74b2578` do repo do Caatinga) com o que o projeto realmente executou. Cada linha aponta a evidência. "Usado" significa que rodou contra este projeto e o resultado está num log versionado.
 
-| Comando | Status | Etapa | Observação |
+### Usados
+
+| Comando / recurso | Uso correto segundo a doc | Onde | Evidência |
 |---|---|---|---|
-| `ctg init --minimal` | usado | 0 | scaffold do repo |
-| `ctg version` | usado | 0 | versão registrada acima |
-| `ctg doctor --network --all-networks` | usado | 0 | `ops/doctor-inicial.txt` |
-| `ctg build` | usado | 0 | falhou no container (sem Stellar CLI); ok no Windows, `ops/logs/00-build-app.txt` |
-| `ctg doctor --network --source` | usado | 0 | `ops/doctor-com-identidade.txt` (Status: ready) |
-| `ctg estimate deploy` | usado | 0 | rodou, mas taxa indisponível (friction #6), `ops/logs/01-estimate-deploy-app.txt` |
-| `ctg deploy` | usado | 0 | primeiro deploy do stub `app`, `ops/logs/01-deploy-app.txt` |
-| `ctg read` | usado | 0 | `app.version` = 1, `app.hello` = "hello", `ops/logs/01-verify-app.txt` |
-| `ctg status` | usado | 0 | `ops/logs/01-verify-app.txt` |
-| `ctg inspect` | usado | 0 | on-chain reachable, WASM local = artifact, `ops/logs/01-verify-app.txt` |
-| `ctg identity` | avaliado | 0 | só tem `export`/`import`; não cria identidade, a chave saiu de `stellar keys generate` (friction #5) |
-| `ctg deploy` (grafo completo, `deployArgs`, `postDeploy`, `postDeployRead`) | usado | 1 | v1 `CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX`; 3 `check_in` com expect 1/2/3 e 3 leituras |
-| `ctg smoke` | usado | 1 | 3 leituras (`version`, `total`, `admin` com `matches`) |
-| `ctg read --expect` | usado | 1 | `checkins(admin)` = 3 |
-| `ctg generate` | usado | 1 | bindings em `bindings/` para o `doctor --strict` |
-| `ctg doctor --strict` | usado | 1 | ready, `ops/logs/02-doctor-strict-v1.txt`; também no CI |
-| `ctg identity export` | usado | 1 | identidade `ci` exportada de diretório isolado |
-| `ctg identity import` / `ctg ci run --strict` | no CI | 1 | dependem do secret no GitHub |
-| `ctg upgrade --expected-hash --generate` | planejado | 2 | v1 → v2 in-place |
-| `ctg invoke` | planejado | 2 e 3 | `migrate()` e rollback de código |
-| `ctg generate` | planejado | 2 | bindings TS via `upgrade --generate` |
-| `ctg wire` | planejado | 3 | reexecutar hooks na recuperação |
-| `ctg rollback --to` | planejado | 3 | drill de redeploy (rollback lógico) |
-| `ctg migrate artifacts` | planejado | 4 | checklist; esperado no-op em projeto novo |
-| `ctg regression` | ignorado no contrato principal | n/a | faz `deploy --if-changed`, que cria contrato novo e perde estado |
-| `ctg sync-env` | ignorado | n/a | sem frontend |
-| `ctg zk ...` / `ctg estimate verify` | ignorado | n/a | fora do escopo (ZK) |
-| `ctg dev` | ignorado | n/a | reservado, indisponível na pré-v1 |
+| `ctg init --minimal` | scaffold sem frontend | Etapa 0 | commit `1304c56` |
+| `ctg version` | versão + dist-tag | Etapas 0 e CI | METRICS (versões), passo `npx ctg version` no CI |
+| `ctg doctor --network --all-networks` | diagnóstico sem RPC | Etapa 0 | `ops/doctor-inicial.txt` |
+| `ctg doctor --source` | confere a identidade | Etapa 0 | `ops/doctor-com-identidade.txt` |
+| `ctg doctor --strict` | bloqueia bindings não frescos e env | Etapas 1 e 2, CI | `ops/logs/02-doctor-strict-v1.txt`, `ops/logs/07-doctor-strict-v2.txt` |
+| `ctg build <contrato>` | `stellar contract build` (wasm32v1-none) | todas | `ops/logs/00-build-app.txt`, `02-build-presenca-v1.txt`, CI |
+| `ctg estimate deploy` | estimativa de taxa por simulação | Etapas 0 e 1 | `ops/logs/01-estimate-*`, `02-estimate-*`; falha documentada (FRICTION #6, #9) |
+| `ctg deploy <contrato>` | deploy de um contrato, sem hooks | Etapa 0 | `ops/logs/01-deploy-app.txt` |
+| `ctg deploy` (grafo completo) com `deployArgs` `${source.address}`, `postDeploy` com `expect`, `postDeployRead` | hooks só rodam no deploy completo | Etapa 1 | `ops/logs/02-deploy-presenca-v1.txt` (3 invokes + 3 leituras) |
+| `ctg read --expect` | leitura simulada com asserção | Etapas 1 e 2 | `02-verify-*`, `04-upgrade-v2.txt`, `06-rollback-drill.txt` |
+| `ctg invoke` | escrita assinada | Etapa 2 | `migrate` (2x), `check_in` do visitante, `upgrade` para o hash v1 no drill |
+| `ctg smoke` com `smoke.reads` (`equals`, `matches`, `jsonEquals`) | leituras com expect DSL | Etapas 1 e 2, CI | 3 leituras na v1, 6 na v2 |
+| `ctg ci run --strict` | `doctor --strict` → `smoke` | CI | runs verdes [Etapa 1](https://github.com/BhrunoLoth/presenca/actions/runs/48410594928) e [Etapa 2](https://github.com/BhrunoLoth/presenca/actions/runs/48413165799) |
+| `ctg identity export` | exporta config do Stellar CLI (respeita `STELLAR_CONFIG_HOME`) | Etapa 1 | export só com `identity/ci.toml` (README, seção CI) |
+| `ctg identity import` | restaura no CI a partir do secret | CI | passo "Restaurar identidade ci" |
+| `ctg status` / `status --strict` | tabela de deploys e frescor de bindings | Etapas 1 e 2, CI | `02-verify-*`, `04-upgrade-v2.txt` |
+| `ctg inspect` | artifact vs rede vs WASM local | Etapas 1 e 2, CI | `04-upgrade-v2.txt` (history 1), `06-rollback-drill.txt` (history 2) |
+| `ctg generate` / `frontend.bindingsOutput` | bindings TS a partir do contractId | Etapa 1 | `bindings/`, `02-generate-bindings-v1.txt` |
+| `ctg upgrade --expected-hash --generate` | upgrade in-place, mesmo ID, history `in-place` | Etapa 2 | `04-upgrade-v2.txt`, `caatinga.artifacts.json` |
+| `ctg upgrade --no-build --expected-hash` | roll-forward com WASM já verificado | Etapa 2 | `06-rollback-drill.txt` (passo E) |
+| `ctg migrate artifacts` | migra só o schema do arquivo de artifacts | Etapa 2 | `07-migrate-artifacts.txt` ("already at current schema version") |
+| `@caatinga/client` (`createCaatingaClient`, `read`, `simulate`) | leitura sem carteira, contractId pelo artifact | Etapa 2, CI | `scripts/verify-client.ts`, `05-verify-client-v2.txt` |
+| `@caatinga/core` (`defineConfig`, tipos `CaatingaArtifacts`) | config tipada | todas | `caatinga.config.ts`, `scripts/verify-client.ts` |
+| `--no-resolve-aliases` | passar string literal que parece alias | Etapa 2 | rollback no drill (FRICTION #14) |
+
+### Não usados, de propósito
+
+| Comando | Motivo |
+|---|---|
+| `ctg regression` | Roda `deploy --if-changed`: com WASM novo cria contrato **novo e vazio** e move o artifact para ele. Incompatível com upgrade in-place preservando dados. |
+| `ctg deploy --if-changed` / `--force` / `--upgrade` no contrato principal | Mesma razão: redeploy. O caminho correto para trocar código mantendo estado é `ctg upgrade` (doc `tutorials/contract-upgrade.md`). |
+| `ctg rollback --to` | Só restaura `contractId` de histórico de **redeploy**; a doc diz que in-place não é suportado. Nosso rollback é de código, in-place, via `ctg invoke presenca.upgrade` (RUNBOOK cenário C). Um drill de redeploy + `rollback` exigiria criar um segundo contrato e mexer no artifact principal; ficou fora para não arriscar a evidência. |
+| `ctg wire` | Reexecuta os hooks `postDeploy`, que fazem 3 `check_in` (escritas não idempotentes). Rodar de novo somaria check-ins e quebraria o smoke. Citado no runbook só como o que **não** fazer. |
+| `ctg deploy --dry-run` | Mesma estimativa do `ctg estimate deploy`, que já usamos (e que falha pelo mesmo motivo, FRICTION #9). |
+| `ctg sync-env` | Não há frontend com arquivo de env. |
+| `ctg zk ...`, `ctg estimate verify`, `@caatinga/zk` | Fora do escopo (provas ZK). |
+| `ctg dev` | Reservado, indisponível na pré-v1. |
+| `@caatinga/client` `invoke`/`buildXdr`/carteiras | Exigem carteira de navegador; as escritas foram feitas pelo CLI. |
+
+### Pedido "usar `ctg ci` para o workflow"
+
+O `ctg ci` só oferece o subcomando `run` (`npx ctg ci --help`); não existe gerador de workflow. O workflow `.github/workflows/ci.yml` foi escrito à mão e usa `ctg ci run --strict` como passo central, além de `identity import`, `status --strict` e `inspect`.
 
 ## Testes
 
@@ -86,3 +110,4 @@ Meta da equipe: usar o máximo possível do kit em cada etapa, com evidência.
 |---|---|---|
 | 09/12 17:28 | `npm test` (cargo test do scaffold) | 2 passed, 0 failed (primeira compilação ~1m37s) |
 | 09/12 18:05 | `cargo test` (presenca v1) | 5 passed, 0 failed (compilação a frio ~2m46s no Windows) |
+| 09/12 18:38 | `cargo test` (presenca v2) | 8 passed, 0 failed |

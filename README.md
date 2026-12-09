@@ -4,7 +4,7 @@ Contrato Soroban de check-in na **Stellar Testnet**, construído para demonstrar
 
 Projeto da equipe **Valhalla/FoxCorp** para a trilha presencial **Production-Grade Soroban** do Caatinga Bounties (dez/2026).
 
-> **Status:** Etapa 1 concluída. Contrato `presenca` v1 na testnet: [`CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX`](https://stellar.expert/explorer/testnet/contract/CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX), com seed de 3 check-ins verificado por hooks e smoke. Upgrade v2 e runbook nas próximas etapas, sempre com logs reais em `ops/`.
+> **Status:** Etapa 2 concluída. O contrato [`CDVXCSQI…KZKVX`](https://stellar.expert/explorer/testnet/contract/CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX) recebeu upgrade in-place v1 → v2 com `migrate()`, e os dados da v1 foram preservados (`checkins = 3`, `points = 30`). O rollback de código foi ensaiado (v2 → v1 → v2) sem perda. Tags `v1.0.0` e `v2.0.0`.
 
 ## O que a demo vai provar
 
@@ -51,7 +51,19 @@ npx ctg inspect presenca --network testnet
 
 Rode `ctg deploy` **sem** nome de contrato: só o deploy completo executa os hooks de seed.
 
-Upgrade v1 → v2 _(em breve, Etapa 2)_ e procedimentos de recuperação em `RUNBOOK.md` _(em breve, Etapa 3)_.
+Upgrade in-place v1 → v2 (mesmo `contractId`, dados preservados):
+
+```bash
+npx ctg build presenca
+npx ctg upgrade presenca --network testnet --source admin --expected-hash <sha256 do WASM v2> --generate
+npx ctg read presenca.attendee --network testnet --source admin -- --attendee admin   # falha com Error(Contract, #2) = NotMigrated
+npx ctg invoke presenca.migrate --network testnet --source admin                     # admin, idempotente
+npx ctg smoke --network testnet --source admin                                        # 6 leituras da v2
+npx tsx scripts/verify-client.ts                                                      # mesma checagem via @caatinga/client
+npx ctg inspect presenca --network testnet                                            # mesmo ID, history in-place
+```
+
+Procedimentos de recuperação (upgrade falho, migrate esquecido, rollback de código ensaiado, artifact corrompido, rotação da identidade de CI) estão em [`RUNBOOK.md`](RUNBOOK.md).
 
 ## CI
 
@@ -69,7 +81,10 @@ npx ctg identity export > ~/presenca-ci-secret/CAATINGA_CI_STELLAR_CONFIG_B64.tx
 ## Estrutura
 
 ```
-contracts/presenca/     contrato Soroban (v1) e testes unitários
+contracts/presenca/     contrato Soroban (v2) e testes (incluindo teste com o WASM v1 real)
+fixtures/               WASM v1 exatamente como está na testnet
+scripts/verify-client.ts verificação pela aplicação com @caatinga/client
+RUNBOOK.md              operação e recuperação
 bindings/               bindings TS gerados pelo ctg generate (nunca editados à mão)
 .github/workflows/      CI
 caatinga.config.ts      contratos, redes, hooks e smoke reads do Caatinga
@@ -91,7 +106,8 @@ METRICS.md              métricas de uso exigidas pela trilha
 - `ops/doctor-final.txt` _(em breve)_.
 - `ops/doctor-com-identidade.txt` e `ops/logs/02-doctor-strict-v1.txt`: doctor com identidade e estrito.
 - `ops/logs/01-*`: primeiro deploy (stub `app`). `ops/logs/02-*`: build, estimate, deploy v1 com hooks, generate, smoke, read, status e inspect.
-- Upgrade v2 e drill de rollback _(em breve)_.
+- `ops/logs/03-*` e `04-*`: estado antes do upgrade e upgrade v2 com migrate. `05-*`: check pela aplicação (`@caatinga/client`). `06-*`: drill de rollback. `07-*`: `migrate artifacts` e doctor estrito final da Etapa 2.
+- Auditoria comando a comando (usados e ignorados, com motivo): [`METRICS.md`](METRICS.md).
 
 ## Licença
 
