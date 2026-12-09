@@ -31,6 +31,7 @@ Métricas exigidas pela trilha, atualizadas a cada etapa. Horários em BRT (UTC-
 | Check-in e2e via `@caatinga/client` `invoke` + `CaatingaWalletAdapter` (conta descartável) | 09/12/2026 22:28 | `ops/logs/10-e2e-checkin-wallet-adapter.txt` (status `confirmed`, total 4 → 5 → 6) |
 | `drift-check` (hash on-chain x artifact) no CI, verde | 09/12/2026 22:40 | [run 48422734606](https://github.com/BhrunoLoth/presenca/actions/runs/48422734606), com evidências baixáveis (`testnet-evidence-<sha>`) |
 | Drill de detecção de deriva: rollback v1 detectado, roll-forward por `invoke` | 09/12/2026 22:42:09–22:43:09 | `ops/logs/11-drift-detection-drill.txt` (~1 min; artifact sem mudança) |
+| Ensaio automatizado de upgrade (workflow `Upgrade rehearsal`) verde, contrato descartável | 09/12/2026 23:20 | [run 48425831549](https://github.com/BhrunoLoth/presenca/actions/runs/48425831549); 4 tentativas antes por cache do cargo e hash dependente do host (FRICTION #23) |
 
 **Do upgrade ao smoke v2 verde:** 1 min 10 s (18:41:21 → 18:42:31), incluindo a leitura que confirma o bloqueio `NotMigrated` antes do `migrate`.
 
@@ -94,6 +95,7 @@ Feita em 09/12/2026 ao fim da Etapa 2, comparando `npx ctg --help` (3.14.1) e a 
 | `@caatinga/core` (`defineConfig`, tipos `CaatingaArtifacts`) | config tipada | todas | `caatinga.config.ts`, `scripts/verify-client.ts` |
 | `@caatinga/core` (`loadConfig`, `readArtifacts`, `resolveNetwork`) | API Node do core: mesma config, rede e artifacts que o CLI usa | Etapa 4, CI | `scripts/drift-check.ts` (deriva on-chain x artifact, FRICTION #15), `ops/logs/11-drift-detection-drill.txt` |
 | `ctg status --json` | saída legível por máquina | CI | gravada em `status.json` no artifact de evidências de cada run |
+| Ciclo completo automatizado: `deploy --force --no-generate --no-stale-check` (fixture v1, hooks), `build`, `upgrade --no-build --expected-hash`, `invoke migrate`, `read --expect` (`jsonEquals`), `invoke upgrade` (rollback/roll-forward), `inspect` | todo o ciclo de vida, sem secret, num contrato descartável | CI (`upgrade-rehearsal.yml`) | [run verde](https://github.com/BhrunoLoth/presenca/actions/runs/48425831549), log no artifact `upgrade-rehearsal-<run>` |
 | `--no-resolve-aliases` | passar string literal que parece alias | Etapa 2 | rollback no drill (FRICTION #14) |
 
 ### Não usados, de propósito

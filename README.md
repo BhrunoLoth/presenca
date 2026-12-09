@@ -101,6 +101,8 @@ O mesmo caminho (`invoke` do `@caatinga/client` com um `CaatingaWalletAdapter`) 
 
 `.github/workflows/ci.yml` roda em todo PR e push: varredura de segredos, `cargo test`, testes dos scripts de operação, `ctg build` e `ctg doctor --strict`. Em push na `main` (ou disparo manual) também roda contra a testnet `ctg ci run --strict` (doctor + smoke), o `drift-check`, a verificação via `@caatinga/client`, `ctg status --strict` e `ctg inspect`. As saídas desses passos, o `status --json` e o `caatinga.artifacts.json` ficam anexados a cada run como o artifact `testnet-evidence-<sha>` (Actions > run > Artifacts, 30 dias).
 
+`.github/workflows/upgrade-rehearsal.yml` ensaia o **ciclo de vida inteiro** num contrato descartável, a cada mudança no contrato, todo dia e sob demanda: deploy da v1 real (`fixtures/`) com os hooks, `ctg upgrade --expected-hash` para a v2 no mesmo contractId, `NotMigrated` antes do `migrate`, `migrate` duas vezes, dados da v1 conferidos com `jsonEquals`, rollback para a v1 que o `drift-check` precisa acusar e roll-forward. A identidade é criada pelo friendbot no runner: **nenhum secret**, e o contrato da demo não é tocado. [Run verde](https://github.com/BhrunoLoth/presenca/actions/runs/48425831549).
+
 A testnet usa a identidade `ci`, **separada do admin e sem poder de upgrade**. Ela entra no GitHub como o secret `CAATINGA_CI_STELLAR_CONFIG_B64`, gerado assim (num diretório que só contém a identidade `ci`, para a chave admin nunca sair da máquina):
 
 ```bash
