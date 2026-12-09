@@ -79,6 +79,9 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$(dirname "$WASM")"
+          # Com o cache do cargo, release/presenca.wasm é hard link de deps/presenca.wasm:
+          # apagar antes de copiar evita sobrescrever o build v2 em cache com a v1.
+          rm -f "$WASM"
           cp fixtures/presenca_v1.wasm "$WASM"
           echo "$V1_HASH  $WASM" | sha256sum -c -
           npx ctg deploy --force --network testnet --source rehearsal --no-generate --no-stale-check 2>&1 | tee -a "$LOG"
@@ -88,9 +91,9 @@ jobs:
         run: |
           set -o pipefail
           ID_BEFORE=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
-          # O WASM v1 copiado no passo 1 é mais novo que os fontes: sem apagar, o cargo (com cache)
-          # acha que está atualizado e o --expected-hash da v2 falha.
-          rm -f "$WASM"
+          # O WASM v1 copiado no passo 1 é mais novo que os fontes: força o cargo a gerar a v2 de novo.
+          rm -f "$WASM" contracts/presenca/target/wasm32v1-none/release/deps/presenca.wasm
+          touch contracts/presenca/src/lib.rs
           npx ctg build presenca 2>&1 | tee -a "$LOG"
           sha256sum "$WASM" | tee -a "$LOG"
           npx ctg upgrade presenca --network testnet --source rehearsal --no-build --expected-hash "$V2_HASH" 2>&1 | tee -a "$LOG"
