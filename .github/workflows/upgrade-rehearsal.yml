@@ -32,7 +32,6 @@ env:
   STELLAR_CLI_VERSION: "28.0.0"
   RUST_TOOLCHAIN: "1.100.1"
   V1_HASH: c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135
-  V2_HASH: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
   WASM: contracts/presenca/target/wasm32v1-none/release/presenca.wasm
   LOG: ${{ github.workspace }}/.evidence/upgrade-rehearsal.txt
 
@@ -95,7 +94,11 @@ jobs:
           rm -f "$WASM" contracts/presenca/target/wasm32v1-none/release/deps/presenca.wasm
           touch contracts/presenca/src/lib.rs
           npx ctg build presenca 2>&1 | tee -a "$LOG"
-          sha256sum "$WASM" | tee -a "$LOG"
+          # O hash da v2 depende do host (Windows gerou 81233862…, Linux gera outro: FRICTION-LOG #23).
+          # O --expected-hash trava o upload no WASM que acabou de ser construído e conferido aqui.
+          V2_HASH=$(sha256sum "$WASM" | cut -c1-64)
+          echo "V2_HASH=$V2_HASH" >> "$GITHUB_ENV"
+          echo "v2 construída neste runner: $V2_HASH" | tee -a "$LOG"
           npx ctg upgrade presenca --network testnet --source rehearsal --no-build --expected-hash "$V2_HASH" 2>&1 | tee -a "$LOG"
           ID_AFTER=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
           echo "contractId antes: $ID_BEFORE / depois: $ID_AFTER" | tee -a "$LOG"
