@@ -39,7 +39,7 @@ npx ctg inspect presenca --network testnet
 1. `npx ctg read presenca.version --network testnet --source admin` para saber qual código está ativo.
 2. Se o código não mudou, corrija a causa (rede, saldo do admin, `--source` errado) e repita com o mesmo hash esperado:
    `npx ctg upgrade presenca --network testnet --source admin --expected-hash <hash v2>`
-3. `--expected-hash` impede subir um WASM diferente do revisado. Se ele falhar, o build local não é o da tag: faça `git checkout v2.0.0` e o build de novo.
+3. `--expected-hash` impede subir um WASM diferente do revisado. Se ele falhar, o build local não é o da tag: faça `git checkout v2.0.0` e o build de novo. O hash depende do host: o `81233862…` da v2 vem do build no Windows (toolchain GNU); no Linux o mesmo código gera outro hash (FRICTION-LOG #23). Refaça o build no mesmo tipo de máquina do upgrade original, ou revise e use o hash do novo build.
 
 **Conferir:** verificação padrão; `inspect` deve mostrar o hash novo e uma entrada nova em history.
 
