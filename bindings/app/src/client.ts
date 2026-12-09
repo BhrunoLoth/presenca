@@ -1,4 +1,4 @@
-import {Spec, AssembledTransaction, Client as ContractClient, ClientOptions as ContractClientOptions, MethodOptions, ExternalExecutableRef} from '@stellar/stellar-sdk/contract';
+import {Spec, AssembledTransaction, Client as ContractClient, ClientOptions as ContractClientOptions, MethodOptions} from '@stellar/stellar-sdk/contract';
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- intentional: Client is both the typed interface and the ContractClient subclass that dispatches its methods via Proxy.
 export interface Client {
@@ -15,14 +15,10 @@ export class Client extends ContractClient {
     );
   }
 
-   static deploy<T = Client>(options: MethodOptions & Omit<ContractClientOptions, 'contractId'> & { salt?: Uint8Array; address?: string; } & ({ wasmHash: Uint8Array | string; format?: "hex" | "base64"; externalRef?: never; } | { externalRef: ExternalExecutableRef; wasmHash?: never; format?: never; })): Promise<AssembledTransaction<T>> {
+   static deploy<T = Client>(options: MethodOptions & Omit<ContractClientOptions, 'contractId'> & { wasmHash: Buffer | string; salt?: Buffer | Uint8Array; format?: "hex" | "base64"; address?: string; }): Promise<AssembledTransaction<T>> {
     return ContractClient.deploy(null, options);
   }
-  public readonly fromJson = {
-    hello : this.txFromJson<string>,  version : this.txFromJson<number>
+  public readonly fromJSON = {
+    hello : this.txFromJSON<string>,  version : this.txFromJSON<number>
   };
-
-  /** @deprecated Use fromJson instead. */
-  public readonly fromJSON = this.fromJson;
-
 }

@@ -1,6 +1,7 @@
 import {Attendee} from './types.js';
-import {Result, Spec, AssembledTransaction, Client as ContractClient, ClientOptions as ContractClientOptions, MethodOptions, ExternalExecutableRef} from '@stellar/stellar-sdk/contract';
+import {Result, Spec, AssembledTransaction, Client as ContractClient, ClientOptions as ContractClientOptions, MethodOptions} from '@stellar/stellar-sdk/contract';
 import {Address} from '@stellar/stellar-sdk';
+import { Buffer } from 'buffer';
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- intentional: Client is both the typed interface and the ContractClient subclass that dispatches its methods via Proxy.
 export interface Client {
@@ -17,21 +18,21 @@ export interface Client {
   /**
    * Igual à v1: só admin, parâmetro `new_wasm_hash` (nome esperado pelo `ctg upgrade`).
    */
-  upgrade(args: { new_wasm_hash: Uint8Array }, options?: MethodOptions): Promise<AssembledTransaction<Result<null, Error>>>;
+  upgrade({ new_wasm_hash }: { new_wasm_hash: Buffer }, options?: MethodOptions): Promise<AssembledTransaction<Result<null, Error>>>;
   version(options?: MethodOptions): Promise<AssembledTransaction<number>>;
   /**
    * Visão v2 do participante. Bloqueada até o `migrate()`.
    */
-  attendee(args: { attendee: string | Address }, options?: MethodOptions): Promise<AssembledTransaction<Result<Attendee, Error>>>;
+  attendee({ attendee }: { attendee: string | Address }, options?: MethodOptions): Promise<AssembledTransaction<Result<Attendee, Error>>>;
   /**
    * Registra um check-in (assinado pelo participante). Bloqueado até o `migrate()`.
    * Retorna os check-ins do participante após a chamada (mesma semântica da v1).
    */
-  check_in(args: { attendee: string | Address }, options?: MethodOptions): Promise<AssembledTransaction<Result<number, Error>>>;
+  check_in({ attendee }: { attendee: string | Address }, options?: MethodOptions): Promise<AssembledTransaction<Result<number, Error>>>;
   /**
    * Mantida da v1 (compatibilidade de interface). Funciona antes e depois do `migrate()`.
    */
-  checkins(args: { attendee: string | Address }, options?: MethodOptions): Promise<AssembledTransaction<number>>;
+  checkins({ attendee }: { attendee: string | Address }, options?: MethodOptions): Promise<AssembledTransaction<number>>;
   /**
    * 1 enquanto o `migrate()` não rodou, 2 depois.
    */
@@ -47,14 +48,10 @@ export class Client extends ContractClient {
     );
   }
 
-   static deploy<T = Client>(args: { admin: string | Address }, options: MethodOptions & Omit<ContractClientOptions, 'contractId'> & { salt?: Uint8Array; address?: string; } & ({ wasmHash: Uint8Array | string; format?: "hex" | "base64"; externalRef?: never; } | { externalRef: ExternalExecutableRef; wasmHash?: never; format?: never; })): Promise<AssembledTransaction<T>> {
-    return ContractClient.deploy(args, options);
+   static deploy<T = Client>({ admin }: { admin: string | Address }, options: MethodOptions & Omit<ContractClientOptions, 'contractId'> & { wasmHash: Buffer | string; salt?: Buffer | Uint8Array; format?: "hex" | "base64"; address?: string; }): Promise<AssembledTransaction<T>> {
+    return ContractClient.deploy({ admin }, options);
   }
-  public readonly fromJson = {
-    admin : this.txFromJson<Result<string, Error>>,  total : this.txFromJson<number>,  migrate : this.txFromJson<Result<number, Error>>,  upgrade : this.txFromJson<Result<null, Error>>,  version : this.txFromJson<number>,  attendee : this.txFromJson<Result<Attendee, Error>>,  check_in : this.txFromJson<Result<number, Error>>,  checkins : this.txFromJson<number>,  schema_version : this.txFromJson<number>
+  public readonly fromJSON = {
+    admin : this.txFromJSON<Result<string, Error>>,  total : this.txFromJSON<number>,  migrate : this.txFromJSON<Result<number, Error>>,  upgrade : this.txFromJSON<Result<null, Error>>,  version : this.txFromJSON<number>,  attendee : this.txFromJSON<Result<Attendee, Error>>,  check_in : this.txFromJSON<Result<number, Error>>,  checkins : this.txFromJSON<number>,  schema_version : this.txFromJSON<number>
   };
-
-  /** @deprecated Use fromJson instead. */
-  public readonly fromJSON = this.fromJson;
-
 }

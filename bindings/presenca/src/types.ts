@@ -46,4 +46,3 @@ export interface Attendee {
   points: number;
 }
     
-    

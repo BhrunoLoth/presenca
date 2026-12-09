@@ -1,0 +1,19 @@
+# ctg generate apos fixar @stellar/stellar-sdk 16.0.1 (2026-12-09T19:06:57.6659957-03:00)
+ℹ Network: testnet (flag)
+✔ Client generated
+
+
+ℹ Contract: presenca
+ℹ Output: C:\Users\User\Projetosnew\presenca\bindings\presenca
+ℹ Import path: ./bindings/presenca
+
+ℹ Next: import bindings from the import path above, then run npm run dev
+ℹ Network: testnet (flag)
+✔ Client generated
+
+
+ℹ Contract: app
+ℹ Output: C:\Users\User\Projetosnew\presenca\bindings\app
+ℹ Import path: ./bindings/app
+
+ℹ Next: import bindings from the import path above, then run npm run dev
