@@ -1,0 +1,45 @@
+# ctg doctor inicial
+# Data: 2026-12-09T20:27:18Z (UTC)
+# Ambiente: container Linux de desenvolvimento (Ubuntu), sem Stellar CLI instalado
+# Comando: npx ctg doctor --network testnet --all-networks
+
+ℹ Caatinga Doctor
+
+ℹ ✓ Node.js 22.23.5
+ℹ ✗ Stellar CLI not ready
+ℹ ✓ @stellar/stellar-sdk 17.5.0 (1 warning)
+ℹ   ! STELLAR_SDK_UNTESTED_VERSION: @stellar/stellar-sdk 17.5.0 is newer than the last-tested 16.0.1; binding output may differ.
+ℹ ✓ rustc 1.97.0 (2d8144b78 2026-07-07)
+ℹ ✓ wasm32v1-none target installed
+ℹ ✓ Project dependencies installed
+ℹ ✓ caatinga.config.ts found
+ℹ ✓ caatinga.artifacts.json found
+ℹ ✓ network testnet found
+ℹ ✓ source identity (skipped — no --source provided)
+
+ℹ Fix:
+ℹ Install Stellar CLI before running Caatinga-backed commands.
+
+ℹ All networks:
+
+ℹ   testnet:
+
+ℹ Deploy coverage (testnet):
+ℹ ✗ app
+ℹ   Run: npx ctg deploy app --network testnet --source <identity>
+
+ℹ Advisory: not all configured contracts are deployed on testnet (app).
+
+ℹ   mainnet:
+
+ℹ Deploy coverage (mainnet):
+ℹ ✗ app
+ℹ   Run: npx ctg deploy app --network mainnet --source <identity>
+
+ℹ Advisory: not all configured contracts are deployed on mainnet (app).
+
+ℹ Status: blocked
+ℹ Production checklist: docs/production-readiness.md
+ℹ Known networks: testnet, mainnet
+
+# exit code: 1 (Status: blocked, causa: Stellar CLI ausente neste ambiente)

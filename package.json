@@ -9,10 +9,21 @@
     "doctor": "ctg doctor",
     "test": "cargo test --manifest-path contracts/app/Cargo.toml",
     "read:hello": "ctg read app.hello --source ${CAATINGA_SOURCE:-alice}",
-    "read:version": "ctg read app.version --source ${CAATINGA_SOURCE:-alice}"
+    "read:version": "ctg read app.version --source ${CAATINGA_SOURCE:-alice}",
+    "doctor:testnet": "ctg doctor --network testnet --all-networks",
+    "status": "ctg status",
+    "check:secrets": "bash scripts/check-secrets.sh"
   },
   "devDependencies": {
     "@caatinga/cli": "^3.14.1",
     "@caatinga/core": "^3.14.1"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BhrunoLoth/presenca"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
