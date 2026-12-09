@@ -269,7 +269,7 @@ function Dashboard() {
           <button type="button" className="ghost" onClick={() => void refresh()} disabled={loading}>
             {loading ? "Lendo a testnet…" : "Atualizar"}
           </button>
-          <span className="stat__hint">sem carteira: leitura simulada</span>
+          <span className="stat__hint">dados reais da testnet, lidos ao vivo por simulação no Soroban RPC (sem assinar)</span>
         </div>
       </section>
 
