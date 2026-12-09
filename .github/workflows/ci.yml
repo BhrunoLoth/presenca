@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Versão da Stellar CLI testada pelo Caatinga 3.14.1 (ctg doctor: "28 recommended").
+  STELLAR_CLI_VERSION: "28.0.0"
+  RUST_TOOLCHAIN: "1.100.1"
+
+jobs:
+  ci:
+    name: build, test, doctor e smoke na testnet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Varredura de segredos
+        run: bash scripts/check-secrets.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Rust + wasm32v1-none
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32v1-none
+          rustup default "$RUST_TOOLCHAIN"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            contracts/presenca/target
+          key: cargo-${{ runner.os }}-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('contracts/presenca/Cargo.lock') }}
+
+      - name: Stellar CLI
+        run: |
+          curl -fsSL "https://github.com/stellar/stellar-cli/releases/download/v${STELLAR_CLI_VERSION}/stellar-cli-${STELLAR_CLI_VERSION}-x86_64-unknown-linux-gnu.tar.gz" | sudo tar xz -C /usr/local/bin stellar
+          stellar --version
+
+      - run: npm ci
+      - run: npx ctg version
+
+      - name: Testes do contrato
+        run: cargo test --manifest-path contracts/presenca/Cargo.toml
+
+      - name: ctg build
+        run: npx ctg build presenca
+
+      - name: ctg doctor --strict (sem RPC, sem identidade)
+        run: npx ctg doctor --network testnet --strict
+
+      # Daqui para baixo só em push na main ou disparo manual: fala com a testnet e usa o secret.
+      - name: Restaurar identidade ci (ctg identity import, sem poder de admin)
+        if: github.event_name != 'pull_request'
+        env:
+          CAATINGA_CI_STELLAR_CONFIG_B64: ${{ secrets.CAATINGA_CI_STELLAR_CONFIG_B64 }}
+        run: |
+          if [ -z "$CAATINGA_CI_STELLAR_CONFIG_B64" ]; then
+            echo "::error::Secret CAATINGA_CI_STELLAR_CONFIG_B64 ausente (ver README, seção CI)."
+            exit 1
+          fi
+          printf '%s' "$CAATINGA_CI_STELLAR_CONFIG_B64" > "$RUNNER_TEMP/ci-identity.b64"
+          npx ctg identity import "$RUNNER_TEMP/ci-identity.b64"
+          rm -f "$RUNNER_TEMP/ci-identity.b64"
+          stellar keys address ci
+
+      - name: ctg ci run --strict (doctor + smoke)
+        if: github.event_name != 'pull_request'
+        run: npx ctg ci run --network testnet --source ci --strict
+
+      - name: ctg status --strict
+        if: github.event_name != 'pull_request'
+        run: npx ctg status --network testnet --strict
+
+      - name: ctg inspect presenca
+        if: github.event_name != 'pull_request'
+        run: npx ctg inspect presenca --network testnet
