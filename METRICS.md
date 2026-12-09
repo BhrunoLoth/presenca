@@ -11,9 +11,17 @@ Métricas exigidas pela trilha, atualizadas a cada etapa. Horários em BRT (UTC-
 | Projeto criado (`ctg init --minimal`) | 09/12/2026 17:26:51 | duração medida: ~5 s |
 | `npm install` concluído | 09/12/2026 17:27 | 37 pacotes, ~2 s |
 | Primeiro `ctg doctor` | 09/12/2026 17:27:18 | `ops/doctor-inicial.txt` |
-| Primeiro `ctg deploy` bem-sucedido | _pendente_ | será preenchido com o log em `ops/logs/` |
+| Ambiente preparado na máquina do Bruno (Windows 11 nativo) | 09/12/2026 17:37–17:44 | Node 24, Stellar CLI 30.0.1, rustup + toolchain GNU via winget/rustup |
+| Identidade `admin` criada e financiada (friendbot) | 09/12/2026 17:44:51 | `stellar keys generate admin --network testnet --fund` |
+| `ctg doctor --network testnet --source admin` | 09/12/2026 17:45 | `ops/doctor-com-identidade.txt` (Status: ready) |
+| `ctg build app` | 09/12/2026 17:45:03–17:47:07 | `ops/logs/00-build-app.txt` (primeira compilação ~2 min) |
+| Primeiro `ctg deploy` bem-sucedido | 09/12/2026 17:47:38 | `ops/logs/01-deploy-app.txt`; `deployedAt` 2026-12-09T20:47:38.753Z no artifact |
 
-**Tempo até o primeiro `ctg deploy`:** _pendente_ (cronômetro iniciado em 17:26:46 BRT; o deploy depende da Stellar CLI instalada e de uma identidade financiada na testnet).
+**Tempo até o primeiro `ctg deploy`:** **20 min 52 s** (17:26:46 → 17:47:38 BRT).
+
+Composição honesta: ~10 min se perderam porque o primeiro ambiente (container Linux) não tinha Stellar CLI, e foi preciso passar para a máquina local e instalar a toolchain do zero no Windows. Do `ctg build` ao deploy confirmado foram ~2 min 35 s, dos quais ~2 min de compilação Rust a frio. O `ctg deploy` em si levou ~14 s.
+
+Contrato `app` (stub do `--minimal`) na testnet: `CCADVQ6I3FHFKXJJCSI3JUIVHMTCY4CRK6WN2Y3OQKQTGFXCB2BDOTGU` ([stellar.expert](https://stellar.expert/explorer/testnet/contract/CCADVQ6I3FHFKXJJCSI3JUIVHMTCY4CRK6WN2Y3OQKQTGFXCB2BDOTGU)), wasmHash `bff2eeba…dc2cf`.
 
 ## Template inicial
 
@@ -25,13 +33,13 @@ Métricas exigidas pela trilha, atualizadas a cada etapa. Horários em BRT (UTC-
 |---|---|---|
 | `@caatinga/cli` | 3.14.1 | `npx ctg version` (dist-tags `latest` e `next` = 3.14.1 no npm em 09/12) |
 | `@caatinga/core` | 3.14.1 | `package-lock.json` |
-| Node.js | 22.23.5 | `ctg doctor` |
+| Node.js | 22.23.5 (container) / 24.22.1 (Windows, deploy) | `ctg doctor` |
 | npm | 10.9.9 | `npm --version` |
-| rustc / cargo | 1.97.0 | `ctg doctor`, `cargo --version` |
+| rustc / cargo | 1.97.0 (container) / 1.100.1 `x86_64-pc-windows-gnu` (Windows, deploy) | `ctg doctor`, `rustc --version` |
 | Target WASM | `wasm32v1-none` | `ctg doctor` |
 | soroban-sdk | 27.0.6 | `contracts/app/Cargo.toml` (gerado pelo scaffold) |
 | `@stellar/stellar-sdk` | 17.5.0 | `ctg doctor` (aviso: testado até 16.0.1) |
-| Stellar CLI | _pendente_ | ausente no ambiente do doctor inicial |
+| Stellar CLI | 30.0.1 | `stellar --version` (winget `Stellar.StellarCLI`; doctor avisa: testado até 28.0.0) |
 
 ## Comandos do Caatinga
 
@@ -42,12 +50,17 @@ Meta da equipe: usar o máximo possível do kit em cada etapa, com evidência.
 | `ctg init --minimal` | usado | 0 | scaffold do repo |
 | `ctg version` | usado | 0 | versão registrada acima |
 | `ctg doctor --network --all-networks` | usado | 0 | `ops/doctor-inicial.txt` |
-| `ctg build` | tentado | 0 | bloqueado por falta de Stellar CLI (erro `CAATINGA_STELLAR_CLI_NOT_FOUND`) |
-| `ctg doctor --source --strict` | planejado | 1 e 4 | doctor com identidade e doctor final |
-| `ctg estimate deploy` | planejado | 1 | estimativa de taxa antes do deploy |
+| `ctg build` | usado | 0 | falhou no container (sem Stellar CLI); ok no Windows, `ops/logs/00-build-app.txt` |
+| `ctg doctor --network --source` | usado | 0 | `ops/doctor-com-identidade.txt` (Status: ready) |
+| `ctg estimate deploy` | usado | 0 | rodou, mas taxa indisponível (friction #6), `ops/logs/01-estimate-deploy-app.txt` |
+| `ctg deploy` | usado | 0 | primeiro deploy do stub `app`, `ops/logs/01-deploy-app.txt` |
+| `ctg read` | usado | 0 | `app.version` = 1, `app.hello` = "hello", `ops/logs/01-verify-app.txt` |
+| `ctg status` | usado | 0 | `ops/logs/01-verify-app.txt` |
+| `ctg inspect` | usado | 0 | on-chain reachable, WASM local = artifact, `ops/logs/01-verify-app.txt` |
+| `ctg identity` | avaliado | 0 | só tem `export`/`import`; não cria identidade, a chave saiu de `stellar keys generate` (friction #5) |
+| `ctg doctor --strict` | planejado | 1 e 4 | doctor final |
 | `ctg deploy` (com `deployArgs`, `postDeploy`, `postDeployRead`) | planejado | 1 | deploy v1 com seed |
 | `ctg smoke` | planejado | 1 e 2 | verificação com expect DSL |
-| `ctg status` / `ctg inspect` | planejado | 1 e 2 | evidência de mesmo `contractId` |
 | `ctg identity export/import` | planejado | 1 | identidade de CI sem poder de admin |
 | `ctg ci run --strict` | planejado | 1 | GitHub Actions |
 | `ctg upgrade --expected-hash --generate` | planejado | 2 | v1 → v2 in-place |
