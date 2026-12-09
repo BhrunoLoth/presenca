@@ -71,6 +71,8 @@ Procedimentos de recuperação (upgrade falho, migrate esquecido, rollback de c�
 
 > O regulamento da trilha diz que frontend é opcional e **não é avaliado**. O `web/` é só uma vitrine da demo: fica isolado, tem dependências próprias e não entra no CI.
 
+![Front do Presença lendo a testnet](docs/img/front-presenca.jpg)
+
 React/Vite, criado a partir do template oficial `react-vite-counter` do Caatinga (carteira, modal e stubs de wallet reaproveitados). Usa `@caatinga/client` (`WalletProvider`, `read`, `invoke`) com os bindings de `bindings/presenca` e o `contractId` de `caatinga.artifacts.json` da raiz, sem cópias nem edição manual. Mostra a versão do contrato, o total de check-ins, os pontos, um botão de check-in (assinado pela carteira do usuário, na testnet) e o painel "Estado preservado após o upgrade" (mesmo contractId, dados da v1 no schema v2, migração preguiçosa).
 
 ```bash
