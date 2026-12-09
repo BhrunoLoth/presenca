@@ -1,0 +1,10 @@
+{
+  "project": "presenca",
+  "networks": {
+    "testnet": {
+      "contracts": {},
+      "dependencyGraph": {}
+    }
+  },
+  "version": 2
+}
