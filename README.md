@@ -51,6 +51,8 @@ npx ctg inspect presenca --network testnet
 
 Rode `ctg deploy` **sem** nome de contrato: só o deploy completo executa os hooks de seed.
 
+**Num clone deste repositório** o `caatinga.artifacts.json` já aponta para o contrato da demo, então `ctg deploy` pula o contrato. Para criar um contrato seu, use `npx ctg deploy --force --network testnet --source admin` e **não** faça commit do artifact resultante. O `smoke.reads` do repo está fixado no contrato compartilhado da demo (total 4 e a conta do admin original), então rode o smoke contra ele, não contra o seu. Testado do zero num clone limpo em 09/12: `ops/logs/08-clean-clone-readme.txt` (install, 8 testes, doctor, smoke, client, build e deploy descartável com hooks, ~5 min no Windows).
+
 Upgrade in-place v1 → v2 (mesmo `contractId`, dados preservados):
 
 ```bash
@@ -103,7 +105,7 @@ METRICS.md              métricas de uso exigidas pela trilha
 ## Evidências
 
 - `ops/doctor-inicial.txt`: primeira execução do `ctg doctor`, logo após o `init`.
-- `ops/doctor-final.txt` _(em breve)_.
+- `ops/doctor-final.txt`: doctor estrito final (Status: ready).
 - `ops/doctor-com-identidade.txt` e `ops/logs/02-doctor-strict-v1.txt`: doctor com identidade e estrito.
 - `ops/logs/01-*`: primeiro deploy (stub `app`). `ops/logs/02-*`: build, estimate, deploy v1 com hooks, generate, smoke, read, status e inspect.
 - `ops/logs/03-*` e `04-*`: estado antes do upgrade e upgrade v2 com migrate. `05-*`: check pela aplicação (`@caatinga/client`). `06-*`: drill de rollback. `07-*`: `migrate artifacts` e doctor estrito final da Etapa 2.

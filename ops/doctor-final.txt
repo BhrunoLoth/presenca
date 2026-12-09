@@ -1,0 +1,38 @@
+# ctg doctor final
+# Data: 2026-12-09T21:58:19Z (UTC)
+# Ambiente: Windows 11 nativo (PowerShell), Node 24.22.1, Stellar CLI 30.0.1, Rust 1.100.1 GNU
+# Contrato: presenca v2 CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+# Comando: npx ctg doctor --network testnet --source admin --strict
+
+ℹ Caatinga Doctor
+
+ℹ ✓ Node.js 24.22.1
+ℹ ✓ Stellar CLI 30.0.1 (1 warning)
+ℹ ✓ @stellar/stellar-sdk 16.0.1
+ℹ ✓ rustc 1.100.1 (20ddd0171 2026-11-25)
+ℹ ✓ wasm32v1-none target installed
+ℹ ✓ Project dependencies installed
+ℹ ✓ caatinga.config.ts found
+ℹ ✓ caatinga.artifacts.json found
+ℹ ✓ network testnet found
+ℹ ✓ source identity admin found
+
+ℹ Network: testnet (flag)
+
+ℹ Deploy coverage (testnet):
+ℹ ✓ presenca — CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+
+ℹ Bindings (testnet):
+ℹ ✓ app — bindings fresh
+ℹ ✓ presenca — bindings fresh
+
+ℹ Version matrix (minimum):
+ℹ   Stellar CLI: >= 23 (28 recommended)
+ℹ   @stellar/stellar-sdk: >= 13
+ℹ   soroban-sdk (from contract Cargo.toml):
+ℹ     presenca: 27.0.6
+
+ℹ Status: ready
+ℹ Production checklist: docs/production-readiness.md
+ℹ Known networks: testnet, mainnet
+# exit code: 0
