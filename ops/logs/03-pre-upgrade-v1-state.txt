@@ -1,0 +1,23 @@
+# Estado ANTES do upgrade (2026-12-09T18:40:44.7986849-03:00)
+ℹ Network: testnet (flag)
+✔ presenca.version
+✔ presenca.total
+✔ presenca.admin
+✔ Smoke passed (3 reads)
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: checkins
+
+ℹ 3
+✔ Expect passed for presenca.checkins
+ℹ Network: testnet (flag)
+ℹ Inspect: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ Artifact WASM hash: c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135
+ℹ Deployed at: 2026-12-09T21:10:41.755Z
+ℹ History entries: 0
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135
