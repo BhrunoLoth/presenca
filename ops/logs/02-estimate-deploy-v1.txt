@@ -1,0 +1,5 @@
+ℹ Network: testnet (flag)
+ℹ Deploy estimate: presenca
+ℹ WASM: contracts\presenca\target\wasm32v1-none\release\presenca.wasm
+⚠ Fee estimate unavailable: Command failed: stellar tx simulate --source-account admin --network testnet AAAAAgAAAAAa7+wn7io+4VZlWGi8e9V9G63jLiexVvb7vjZNtx4/sAAAAGQAXhJgAAAAAwAAAAAAAAAAAAAAAQAAAAAAAAAYAAAAAwAAAAAAAAAAAAAAABrv7CfuKj7hVmVYaLx71X0breMuJ7FW9vu+Nk23Hj+wOpHkH2YdthvUbFbhCh9OKXw9gb2Gv/hP/hqb6uxOGiEAAAAAwy8Qd0cPF015Ze6M8/AS0rNF9Tv0/hbxsKyRetoFATUAAAABAAAAEgAAAAAAAAAAGu/sJ+4qPuFWZVhovHvVfRut4y4nsVb2+742TbceP7AAAAAAAAAAAAAAAAA=
+⚠ Fee estimate unavailable — simulation did not produce a parseable transaction fee.

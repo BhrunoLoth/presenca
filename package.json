@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "ctg build app",
-    "deploy": "ctg deploy app --source ${CAATINGA_SOURCE:-alice}",
+    "build": "ctg build presenca",
+    "deploy": "ctg deploy --source ${CAATINGA_SOURCE:-alice}",
     "doctor": "ctg doctor",
-    "test": "cargo test --manifest-path contracts/app/Cargo.toml",
-    "read:hello": "ctg read app.hello --source ${CAATINGA_SOURCE:-alice}",
-    "read:version": "ctg read app.version --source ${CAATINGA_SOURCE:-alice}",
+    "test": "cargo test --manifest-path contracts/presenca/Cargo.toml",
+    "smoke": "ctg smoke --network testnet",
+    "read:version": "ctg read presenca.version --source ${CAATINGA_SOURCE:-alice}",
     "doctor:testnet": "ctg doctor --network testnet --all-networks",
     "status": "ctg status",
     "check:secrets": "bash scripts/check-secrets.sh"
@@ -25,5 +25,8 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "buffer": "^6.0.3"
   }
 }

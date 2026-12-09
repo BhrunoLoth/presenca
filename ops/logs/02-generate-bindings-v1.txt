@@ -1,0 +1,17 @@
+ℹ Network: testnet (flag)
+  Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
+✔ Client generated
+
+
+ℹ Contract: presenca
+ℹ Output: C:\Users\User\Projetosnew\presenca\bindings\presenca
+ℹ Import path: ./bindings/presenca
+
+ℹ Set "buffer" to ^6 in C:\Users\User\Projetosnew\presenca\package.json (backs the Buffer polyfill in the bindings).
+ℹ Run your package manager's install (e.g. npm install) before npm run dev.
+
+ℹ Next: import bindings from the import path above, then run npm run dev
+ℹ Network: testnet (flag)
+  Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
+✔ Client generated
+

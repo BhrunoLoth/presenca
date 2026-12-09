@@ -1,0 +1,18 @@
+START 2026-12-09T18:10:26.9110206-03:00
+ℹ Network: testnet (flag)
+✔ Deploy complete
+
+ℹ [deployed] presenca
+ℹ   Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ Artifacts updated: caatinga.artifacts.json
+
+✔ Wire complete
+ℹ   presenca.check_in
+ℹ   presenca.check_in
+ℹ   presenca.check_in
+ℹ   presenca.admin
+ℹ   presenca.checkins
+ℹ   presenca.total
+
+ℹ Bindings skipped (no frontend configured).
+exit 0 END 2026-12-09T18:10:58.6905777-03:00

@@ -1,0 +1,4 @@
+✔ Contract built: presenca
+ℹ   WASM: ./contracts/presenca/target/wasm32v1-none/release/presenca.wasm
+⚠ 
+⚠ Next: npx ctg deploy presenca --network testnet --source <identity>

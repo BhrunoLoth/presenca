@@ -1,0 +1,54 @@
+ℹ Network: testnet (flag)
+✔ presenca.version
+✔ presenca.total
+✔ presenca.admin
+✔ Smoke passed (3 reads)
+smoke exit 0
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Command failed: stellar contract invoke --id CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX --source-account admin --send=no --network testnet -- checkins --attendee ${source.address}
+
+  Code: CAATINGA_INVOKE_FAILED
+
+  Hint: ❌ error: address alias '${source.address}' not found
+──────────────────────────────────────────────────
+
+read exit 1
+✔ Project: presenca
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────
+ℹ presenca  CDVXC…ZKVX   c32f1077   ✓         unknown   —
+⚠ Bindings unknown for presenca (frontend bindings are not configured)
+⚠   Add a frontend section to caatinga.config.ts:
+⚠ 
+⚠     frontend: {
+⚠       bindingsOutput: "./src/contracts/generated"
+⚠     }
+⚠ 
+⚠   Bindings are written to that directory, one subdirectory per contract.
+ℹ Network: testnet (flag)
+ℹ Inspect: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ Artifact WASM hash: c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135
+ℹ Deployed at: 2026-12-09T21:10:41.755Z
+ℹ History entries: 0
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135
+# retry: alias cru em vez de placeholder (placeholder nao e resolvido em args posicionais do ctg read)
+error: unknown option '--attendee'
+read exit 1
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: checkins
+
+ℹ 3
+✔ Expect passed for presenca.checkins
+read exit 0
