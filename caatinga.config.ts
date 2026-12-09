@@ -1,5 +1,7 @@
 import { defineConfig } from "@caatinga/core";
 
+const ADMIN_V1 = "GANO73BH5YVD5YKWMVMGRPD32V6RXLPDFYT3CVXW7O7DMTNXDY73BV4G";
+
 // Seed determinístico: 3 check-ins do admin logo após o deploy completo.
 // Cada check_in retorna a contagem do participante, então o expect valida 1, 2 e 3.
 const seedCheckIns = ["1", "2", "3"].map((expected) => ({
@@ -27,12 +29,22 @@ export default defineConfig({
     { contract: "presenca", method: "checkins", kind: "read", args: { attendee: "${source.address}" }, expect: "3" },
     { contract: "presenca", method: "total", kind: "read", expect: "3" }
   ],
-  // Smoke usado no CI com uma identidade sem poder de admin: só lê estado global.
+  // Smoke usado no CI com uma identidade sem poder de admin.
+  // Depois do upgrade v1 -> v2 + migrate: prova que os dados da v1 seguem lá no schema novo.
+  // ADMIN_V1 é a conta pública (G...) que fez o seed na v1; não é segredo.
   smoke: {
     reads: [
-      { contract: "presenca", method: "version", expect: "1" },
+      { contract: "presenca", method: "version", expect: "2" },
+      { contract: "presenca", method: "schema_version", expect: "2" },
       { contract: "presenca", method: "total", expect: "3" },
-      { contract: "presenca", method: "admin", expect: { matcher: "matches", value: "^\"G[A-Z2-7]{55}\"$" } }
+      { contract: "presenca", method: "admin", expect: JSON.stringify(ADMIN_V1) },
+      { contract: "presenca", method: "checkins", args: { attendee: ADMIN_V1 }, expect: "3" },
+      {
+        contract: "presenca",
+        method: "attendee",
+        args: { attendee: ADMIN_V1 },
+        expect: { matcher: "jsonEquals", value: JSON.stringify({ checkins: 3, last_ledger: 0, points: 30 }) }
+      }
     ]
   },
   // Sem frontend: bindings TS gerados pelo ctg generate (nunca editados à mão) para o doctor --strict.

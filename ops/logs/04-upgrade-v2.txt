@@ -1,0 +1,128 @@
+### 1. ctg upgrade --expected-hash (2026-12-09T18:41:21.4416891-03:00)
+ℹ Network: testnet (flag)
+✔ Upgrade complete
+ℹ Contract: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ WASM hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+ℹ Artifacts updated: C:\Users\User\Projetosnew\presenca\caatinga.artifacts.json
+  Pin @stellar/stellar-sdk to the last-tested version in package.json, or update Caatinga fixtures after validating generate output.
+
+✔ Bindings generated
+ℹ   presenca → ./bindings/presenca
+exit 0
+### 2. Leituras entre upgrade e migrate (2026-12-09T18:41:42.8159320-03:00)
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: version
+
+ℹ 2
+✔ Expect passed for presenca.version
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: schema_version
+
+ℹ 1
+✔ Expect passed for presenca.schema_version
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: total
+
+ℹ 3
+✔ Expect passed for presenca.total
+ℹ Network: testnet (flag)
+
+──────────────────────────────────────────────────
+  ✖ Error
+──────────────────────────────────────────────────
+  Command failed: stellar contract invoke --id CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX --source-account admin --send=no --network testnet -- attendee --attendee GANO73BH5YVD5YKWMVMGRPD32V6RXLPDFYT3CVXW7O7DMTNXDY73BV4G
+
+  Code: CAATINGA_INVOKE_FAILED
+
+  Hint: ❌ error: transaction simulation failed: HostError: Error(Contract, #2)
+──────────────────────────────────────────────────
+
+exit (esperado erro NotMigrated) 1
+### 3. ctg invoke presenca.migrate (2026-12-09T18:41:51.7430994-03:00)
+ℹ Network: testnet (flag)
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: migrate
+
+ℹ 2
+exit 0
+### 4. migrate de novo (idempotencia) (2026-12-09T18:41:56.4671505-03:00)
+ℹ Network: testnet (flag)
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: migrate
+
+ℹ 2
+exit 0
+### 5. Leituras pos-migrate (2026-12-09T18:42:01.3751938-03:00)
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: schema_version
+
+ℹ 2
+✔ Expect passed for presenca.schema_version
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: total
+
+ℹ 3
+✔ Expect passed for presenca.total
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: checkins
+
+ℹ 3
+✔ Expect passed for presenca.checkins
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: attendee
+
+ℹ {"checkins":3,"last_ledger":0,"points":30}
+exit 0
+### 6. smoke v2 (2026-12-09T18:42:31.1327675-03:00)
+ℹ Network: testnet (flag)
+✔ presenca.version
+✔ presenca.schema_version
+✔ presenca.total
+✔ presenca.admin
+✔ presenca.checkins
+✔ presenca.attendee
+✔ Smoke passed (6 reads)
+exit 0
+### 7. inspect + status
+ℹ Network: testnet (flag)
+ℹ Inspect: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ Artifact WASM hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+ℹ Deployed at: 2026-12-09T21:41:36.699Z
+ℹ History entries: 1
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+✔ Project: presenca
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────
+ℹ presenca  CDVXC…ZKVX   81233862   ✓         fresh     —
+exit 0
