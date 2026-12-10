@@ -1,6 +1,8 @@
 # Ensaio automatizado do ciclo de vida completo, em um contrato DESCARTÁVEL na testnet:
-# deploy da v1 real (fixture) com hooks -> ctg upgrade --expected-hash para a v2 -> NotMigrated
-# -> migrate (2x, idempotente) -> dados da v1 preservados -> drift-check -> rollback e roll-forward.
+# deploy da v1 real (fixture) com hooks -> ctg upgrade --expected-hash para a v2 real (fixture) -> NotMigrated
+# -> migrate (2x) -> dados da v1 preservados -> rollback com escrita na v1 (drift-check acusa) -> roll-forward
+# -> upgrade para a v3 deste commit -> reconcile() corrige a escrita da v1 -> finalize() (schema 3)
+# -> redeploy + ctg rollback --to.
 #
 # Não usa nenhum secret: a identidade é criada e financiada no runner (friendbot) e morre com ele.
 # Não toca o contrato da demo: o caatinga.artifacts.json alterado aqui fica só no runner e vai
@@ -32,12 +34,14 @@ env:
   STELLAR_CLI_VERSION: "28.0.0"
   RUST_TOOLCHAIN: "1.100.1"
   V1_HASH: c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135
+  V2_HASH: 81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+  S: --network testnet --source rehearsal
   WASM: contracts/presenca/target/wasm32v1-none/release/presenca.wasm
   LOG: ${{ github.workspace }}/.evidence/upgrade-rehearsal.txt
 
 jobs:
   rehearsal:
-    name: deploy v1 -> upgrade v2 -> migrate -> verificar -> rollback (contrato descartável)
+    name: v1 -> v2 -> migrate -> rollback -> v3 -> reconcile -> finalize -> ctg rollback (contrato descartável)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -79,26 +83,19 @@ jobs:
           set -o pipefail
           mkdir -p "$(dirname "$WASM")"
           # Com o cache do cargo, release/presenca.wasm é hard link de deps/presenca.wasm:
-          # apagar antes de copiar evita sobrescrever o build v2 em cache com a v1.
+          # apagar antes de copiar evita sobrescrever o build em cache com a v1.
           rm -f "$WASM"
           cp fixtures/presenca_v1.wasm "$WASM"
           echo "$V1_HASH  $WASM" | sha256sum -c -
           npx ctg deploy --force --network testnet --source rehearsal --no-generate --no-stale-check 2>&1 | tee -a "$LOG"
           npx ctg read presenca.version --network testnet --source rehearsal --expect 1 2>&1 | tee -a "$LOG"
 
-      - name: 2. ctg build + ctg upgrade --expected-hash (mesmo contractId)
+      - name: 2. ctg upgrade --expected-hash para a v2 real (fixture, mesmo contractId)
         run: |
           set -o pipefail
           ID_BEFORE=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
-          # O WASM v1 copiado no passo 1 é mais novo que os fontes: força o cargo a gerar a v2 de novo.
-          rm -f "$WASM" contracts/presenca/target/wasm32v1-none/release/deps/presenca.wasm
-          touch contracts/presenca/src/lib.rs
-          npx ctg build presenca 2>&1 | tee -a "$LOG"
-          # O hash da v2 depende do host (Windows gerou 81233862…, Linux gera outro: FRICTION-LOG #23).
-          # O --expected-hash trava o upload no WASM que acabou de ser construído e conferido aqui.
-          V2_HASH=$(sha256sum "$WASM" | cut -c1-64)
-          echo "V2_HASH=$V2_HASH" >> "$GITHUB_ENV"
-          echo "v2 construída neste runner: $V2_HASH" | tee -a "$LOG"
+          rm -f "$WASM"
+          cp fixtures/presenca_v2.wasm "$WASM"
           npx ctg upgrade presenca --network testnet --source rehearsal --no-build --expected-hash "$V2_HASH" 2>&1 | tee -a "$LOG"
           ID_AFTER=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
           echo "contractId antes: $ID_BEFORE / depois: $ID_AFTER" | tee -a "$LOG"
@@ -107,7 +104,7 @@ jobs:
       - name: 3. Antes do migrate, escrita bloqueada (NotMigrated = Error(Contract, #2))
         run: |
           set +e
-          out=$(npx ctg read presenca.attendee --network testnet --source rehearsal -- --attendee rehearsal 2>&1)
+          out=$(npx ctg read presenca.attendee $S -- --attendee rehearsal 2>&1)
           code=$?
           echo "$out" | tee -a "$LOG"
           test $code -ne 0 && echo "$out" | grep -q 'Error(Contract, #2)'
@@ -115,36 +112,67 @@ jobs:
       - name: 4. migrate (2x, idempotente) e dados da v1 preservados
         run: |
           set -o pipefail
-          npx ctg invoke presenca.migrate --network testnet --source rehearsal 2>&1 | tee -a "$LOG"
-          npx ctg invoke presenca.migrate --network testnet --source rehearsal 2>&1 | tee -a "$LOG"
-          npx ctg read presenca.schema_version --network testnet --source rehearsal --expect 2 2>&1 | tee -a "$LOG"
-          npx ctg read presenca.total --network testnet --source rehearsal --expect 3 2>&1 | tee -a "$LOG"
-          npx ctg read presenca.attendee --network testnet --source rehearsal \
+          npx ctg invoke presenca.migrate $S 2>&1 | tee -a "$LOG"
+          npx ctg invoke presenca.migrate $S 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.schema_version $S --expect 2 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.total $S --expect 3 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.attendee $S \
             --expect '{"matcher":"jsonEquals","value":"{\"checkins\":3,\"last_ledger\":0,\"points\":30}"}' \
             -- --attendee rehearsal 2>&1 | tee -a "$LOG"
           npx tsx scripts/drift-check.ts --network testnet 2>&1 | tee -a "$LOG"
 
-      - name: 5. Rollback in-place para a v1 é detectado pelo drift-check; roll-forward volta ao normal
+      - name: 5. Rollback para a v1 com uma escrita no meio; drift-check acusa; roll-forward deixa a v2 defasada
         run: |
           set -o pipefail
-          npx ctg invoke presenca.upgrade --network testnet --source rehearsal --no-resolve-aliases -- --new_wasm_hash "$V1_HASH" 2>&1 | tee -a "$LOG"
-          npx ctg read presenca.version --network testnet --source rehearsal --expect 1 2>&1 | tee -a "$LOG"
+          npx ctg invoke presenca.check_in $S -- --attendee rehearsal 2>&1 | tee -a "$LOG"   # 4, na v2
+          npx ctg invoke presenca.upgrade $S --no-resolve-aliases -- --new_wasm_hash "$V1_HASH" 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.version $S --expect 1 2>&1 | tee -a "$LOG"
           if npx tsx scripts/drift-check.ts --network testnet 2>&1 | tee -a "$LOG"; then
             echo "::error::drift-check deveria acusar o rollback"; exit 1
           fi
-          npx ctg invoke presenca.upgrade --network testnet --source rehearsal --no-resolve-aliases -- --new_wasm_hash "$V2_HASH" 2>&1 | tee -a "$LOG"
-          npx ctg read presenca.version --network testnet --source rehearsal --expect 2 2>&1 | tee -a "$LOG"
-          npx ctg read presenca.checkins --network testnet --source rehearsal --expect 3 -- --attendee rehearsal 2>&1 | tee -a "$LOG"
+          # O risco conhecido do cenário C: um check-in feito pelo código v1 só atualiza as chaves v1.
+          npx ctg invoke presenca.check_in $S -- --attendee rehearsal 2>&1 | tee -a "$LOG"   # 5, na v1
+          npx ctg invoke presenca.upgrade $S --no-resolve-aliases -- --new_wasm_hash "$V2_HASH" 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.version $S --expect 2 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.checkins $S --expect 4 -- --attendee rehearsal 2>&1 | tee -a "$LOG"   # defasado
+          npx ctg read presenca.total $S --expect 4 2>&1 | tee -a "$LOG"                             # defasado
           npx tsx scripts/drift-check.ts --network testnet 2>&1 | tee -a "$LOG"
 
-      - name: 6. Evidência do artifact (history in-place) e inspect
+      - name: 6. Upgrade para a v3 (build deste commit), reconcile() e finalize()
+        run: |
+          set -o pipefail
+          # O fixture v2 copiado é mais novo que os fontes: força o cargo a gerar a v3 de novo.
+          rm -f "$WASM" contracts/presenca/target/wasm32v1-none/release/deps/presenca.wasm
+          touch contracts/presenca/src/lib.rs
+          npx ctg build presenca 2>&1 | tee -a "$LOG"
+          # O hash depende do host (FRICTION-LOG #23): o --expected-hash trava o upload no WASM
+          # que acabou de ser construído aqui.
+          V3_HASH=$(sha256sum "$WASM" | cut -c1-64)
+          echo "v3 construída neste runner: $V3_HASH" | tee -a "$LOG"
+          npx ctg upgrade presenca $S --no-build --expected-hash "$V3_HASH" 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.version $S --expect 3 2>&1 | tee -a "$LOG"
+          out=$(npx ctg invoke presenca.reconcile $S -- --attendee rehearsal 2>&1); echo "$out" | tee -a "$LOG"
+          echo "$out" | grep -q '{"attendee_added":1,"total_added":1}'
+          npx ctg read presenca.total $S --expect 5 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.checkins $S --expect 5 -- --attendee rehearsal 2>&1 | tee -a "$LOG"
+          out=$(npx ctg invoke presenca.reconcile $S -- --attendee rehearsal 2>&1); echo "$out" | tee -a "$LOG"
+          echo "$out" | grep -q '{"attendee_added":0,"total_added":0}'   # idempotente
+          # Ponto sem volta: schema 3, chaves v1 aposentadas.
+          npx ctg invoke presenca.finalize $S 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.schema_version $S --expect 3 2>&1 | tee -a "$LOG"
+          out=$(npx ctg invoke presenca.check_in $S -- --attendee rehearsal 2>&1); echo "$out" | tee -a "$LOG"
+          echo "$out" | grep -qE '(^|[^0-9])6($|[^0-9])'
+          npx ctg read presenca.attendee $S --expect '{"matcher":"contains","value":"\"points\":60"}' -- --attendee rehearsal 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.total $S --expect 6 2>&1 | tee -a "$LOG"
+          npx tsx scripts/drift-check.ts --network testnet 2>&1 | tee -a "$LOG"
+
+      - name: 7. Evidência do artifact (history in-place) e inspect
         run: |
           set -o pipefail
           npx ctg inspect presenca --network testnet 2>&1 | tee -a "$LOG"
           node -e 'const c=require("./caatinga.artifacts.json").networks.testnet.contracts.presenca; console.log(JSON.stringify({contractId:c.contractId,wasmHash:c.wasmHash,upgradeStrategy:c.upgradeStrategy,history:c.history.map(h=>({wasmHash:h.wasmHash,upgradeType:h.upgradeType}))},null,2))' | tee -a "$LOG"
 
-      # Logs de Actions exigem login; a anotação de erro fica visível para qualquer um no resumo do run.
-      - name: 7. Redeploy + ctg rollback --to (rollback lógico do artifact, o caso que o kit suporta)
+      - name: 8. Redeploy + ctg rollback --to (rollback lógico do artifact, o caso que o kit suporta)
         run: |
           set -o pipefail
           ORIG=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
@@ -154,13 +182,13 @@ jobs:
           NEW=$(node -e 'console.log(require("./caatinga.artifacts.json").networks.testnet.contracts.presenca.contractId)')
           echo "contrato novo: $NEW" | tee -a "$LOG"
           test "$NEW" != "$ORIG"
-          npx ctg read presenca.total --network testnet --source rehearsal --expect 0 2>&1 | tee -a "$LOG"   # estado perdido
+          npx ctg read presenca.total $S --expect 0 2>&1 | tee -a "$LOG"   # estado perdido
           # ctg rollback volta o artifact para o contrato original, que nunca perdeu os dados.
           npx ctg rollback presenca --to "$ORIG" --network testnet 2>&1 | tee -a "$LOG"
-          npx ctg read presenca.total --network testnet --source rehearsal --expect 3 2>&1 | tee -a "$LOG"
-          npx ctg read presenca.version --network testnet --source rehearsal --expect 2 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.total $S --expect 6 2>&1 | tee -a "$LOG"
+          npx ctg read presenca.version $S --expect 3 2>&1 | tee -a "$LOG"
           # FRICTION-LOG #24: o rollback restaura o wasmHash da PRIMEIRA entrada do history com esse
-          # contractId (a v1), mas a instância roda a v2. O drift-check deve acusar; se o kit corrigir,
+          # contractId (a v1), mas a instância roda a v3. O drift-check deve acusar; se o kit corrigir,
           # o passo avisa em vez de falhar.
           if npx tsx scripts/drift-check.ts --network testnet 2>&1 | tee -a "$LOG"; then
             echo "::warning::drift-check passou após ctg rollback: FRICTION #24 parece corrigido no kit"
@@ -168,6 +196,7 @@ jobs:
             echo "drift-check acusou o hash errado restaurado pelo ctg rollback (FRICTION #24), como esperado" | tee -a "$LOG"
           fi
 
+      # Logs de Actions exigem login; a anotação de erro fica visível para qualquer um no resumo do run.
       - name: Resumo da falha (anotação pública)
         if: failure()
         run: |
