@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Presença: pitch</title>
+<style>
+  :root{
+    --bg:#0a0f1c; --bg2:#111a2e; --panel:#121c33; --line:#22314f;
+    --text:#e8eefc; --muted:#8fa0c2; --dim:#5d6d8f;
+    --teal:#2dd4bf; --gold:#fbbf24; --orange:#f97316; --green:#4ade80; --red:#f87171; --violet:#a78bfa;
+    --mono:"Cascadia Mono","Cascadia Code",Consolas,monospace;
+    --sans:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans)}
+  body::before{content:"";position:fixed;inset:0;background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(45,212,191,.13), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(249,115,22,.12), transparent 60%);pointer-events:none}
+  .grid{position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:64px 64px;pointer-events:none}
+
+  .chrome{position:fixed;left:96px;right:96px;top:56px;display:flex;justify-content:space-between;align-items:center;z-index:5;font-size:22px;color:var(--muted);letter-spacing:.04em}
+  .brand{display:flex;gap:14px;align-items:center;font-weight:600;color:var(--text)}
+  .brand i{width:14px;height:14px;border-radius:50%;background:var(--teal);box-shadow:0 0 18px var(--teal)}
+  .chip{font-family:var(--mono);font-size:20px;border:1px solid var(--line);padding:8px 16px;border-radius:999px;background:rgba(18,28,51,.7)}
+  .progress{position:fixed;left:0;bottom:0;height:6px;width:100%;background:linear-gradient(90deg,var(--teal),var(--gold));transform-origin:0 50%;transform:scaleX(0);z-index:5;will-change:transform}
+
+  .scene{position:absolute;inset:0;padding:150px 96px 96px;opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease;pointer-events:none}
+  .scene.active{opacity:1;transform:none}
+  .kicker{font-family:var(--mono);color:var(--teal);font-size:26px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:22px}
+  h1{font-size:104px;line-height:1.02;font-weight:700;letter-spacing:-.02em}
+  h2{font-size:72px;line-height:1.08;font-weight:700;letter-spacing:-.015em;max-width:1500px}
+  h2 em,h1 em{font-style:normal;color:var(--teal)}
+  .gold{color:var(--gold)} .red{color:var(--red)} .green{color:var(--green)} .muted{color:var(--muted)} .violet{color:var(--violet)}
+  .lead{font-size:36px;color:var(--muted);max-width:1400px;line-height:1.35;margin-top:28px}
+
+  .r{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease}
+  .r.on{opacity:1;transform:none}
+
+  .row{display:flex;gap:40px;margin-top:56px}
+  .card{background:linear-gradient(180deg,rgba(23,35,64,.92),rgba(16,25,46,.92));border:1px solid var(--line);border-radius:22px;padding:36px 40px;flex:1}
+  .card h3{font-size:34px;margin-bottom:14px}
+  .card p{font-size:27px;color:var(--muted);line-height:1.4}
+  .card .ico{font-family:var(--mono);font-size:24px;color:var(--gold);margin-bottom:18px;display:block}
+
+  .term{background:#070b15;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+  .term .bar{display:flex;gap:10px;align-items:center;padding:16px 22px;background:#0e1527;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:19px;color:var(--dim)}
+  .term .bar b{width:13px;height:13px;border-radius:50%;background:#3a4767;display:inline-block}
+  .term pre{font-family:var(--mono);font-size:25px;line-height:1.55;padding:26px 30px;white-space:pre-wrap;color:#cfd8ee}
+  .term .l{display:block;opacity:0;transition:opacity .25s}
+  .term .l.on{opacity:1}
+  .p{color:var(--teal)} .ok{color:var(--green)} .er{color:var(--red)} .hl{color:var(--gold)} .cm{color:var(--dim)}
+
+  .callout{position:absolute;border:2px solid var(--gold);border-radius:16px;padding:18px 26px;background:rgba(10,15,28,.92);font-size:28px;color:var(--text);box-shadow:0 0 0 8px rgba(251,191,36,.08)}
+  .callout b{color:var(--gold)}
+
+  /* timeline */
+  .tl{display:flex;align-items:center;gap:0;margin-top:70px}
+  .node{width:390px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:30px 32px}
+  .node .v{font-size:58px;font-weight:700}
+  .node .h{font-family:var(--mono);font-size:22px;color:var(--muted);margin-top:6px}
+  .node .d{font-size:25px;color:var(--muted);margin-top:16px;line-height:1.35}
+  .node.now{border-color:var(--teal);box-shadow:0 0 0 6px rgba(45,212,191,.1)}
+  .arrow{flex:1;height:4px;background:linear-gradient(90deg,var(--line),var(--teal));position:relative;margin:0 6px}
+  .arrow::after{content:"";position:absolute;right:-2px;top:-9px;border:11px solid transparent;border-left:16px solid var(--teal)}
+  .arrow span{position:absolute;top:-46px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:21px;color:var(--gold);white-space:nowrap}
+  .cid{margin-top:60px;font-family:var(--mono);font-size:30px;padding:22px 30px;border:1px dashed var(--teal);border-radius:16px;display:inline-block}
+
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:44px}
+  .tag{display:inline-block;font-family:var(--mono);font-size:22px;padding:6px 14px;border-radius:10px;margin-bottom:16px}
+  .tag.bad{background:rgba(248,113,113,.15);color:var(--red)} .tag.good{background:rgba(74,222,128,.14);color:var(--green)}
+
+  .steps{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}
+  .step{display:flex;gap:18px;align-items:center;font-size:27px;background:rgba(18,28,51,.75);border:1px solid var(--line);border-radius:14px;padding:16px 22px}
+  .step .c{width:34px;height:34px;border-radius:50%;background:rgba(74,222,128,.15);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:34px;margin-top:60px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:34px 38px}
+  .stat .n{font-size:92px;font-weight:700;letter-spacing:-.02em;color:var(--teal)}
+  .stat .t{font-size:28px;color:var(--muted);margin-top:4px}
+
+  .shot{border-radius:18px;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.5);width:100%}
+  .center{display:flex;flex-direction:column;justify-content:center;height:100%}
+  .url{font-family:var(--mono);font-size:44px;color:var(--teal);margin-top:40px}
+</style>
+</head>
+<body>
+<div class="grid"></div>
+<div class="chrome"><div class="brand"><i></i>PRESENÇA · Caatinga · Stellar Testnet</div><div class="chip" id="label">01 / 10</div></div>
+<div class="progress" id="progress"></div>
+
+<!-- 1. Abertura -->
+<section class="scene" data-dur="10" data-label="Abertura">
+  <div class="center">
+    <div class="kicker r" data-at="0.2">Production-Grade Soroban · Caatinga Bounties</div>
+    <h1 class="r" data-at="0.6">Upgrade de contrato<br>sem perder <em>nenhum dado</em>.</h1>
+    <p class="lead r" data-at="2">Deploy, upgrade, verificação e recuperação de um contrato Soroban real, operado do começo ao fim com o Caatinga.</p>
+    <p class="lead r" data-at="4" style="font-size:28px;color:var(--dim);margin-top:44px">Equipe Valhalla/FoxCorp</p>
+  </div>
+</section>
+
+<!-- 2. Problema -->
+<section class="scene" data-dur="14" data-label="O problema">
+  <div class="kicker r" data-at="0.2">O problema</div>
+  <h2 class="r" data-at="0.5">Em produção, trocar o código do contrato é a parte <em>mais arriscada</em>.</h2>
+  <div class="row">
+    <div class="card r" data-at="2.5"><span class="ico">01 · dados</span><h3>Migrar sem perder estado</h3><p>O schema muda, mas os dados de quem já usou o contrato precisam continuar lá.</p></div>
+    <div class="card r" data-at="5"><span class="ico">02 · recuperação</span><h3>Voltar atrás com segurança</h3><p>Se a versão nova falhar, o rollback não pode apagar nada.</p></div>
+    <div class="card r" data-at="7.5"><span class="ico">03 · verdade on-chain</span><h3>Saber o que está rodando</h3><p>O código ativo na rede tem que bater com o que o repositório diz.</p></div>
+  </div>
+</section>
+
+<!-- 3. Linha do tempo -->
+<section class="scene" data-dur="18" data-label="Um contrato, três versões">
+  <div class="kicker r" data-at="0.2">A solução</div>
+  <h2 class="r" data-at="0.5">Um contrato de check-in, <em>três versões</em>, o mesmo endereço.</h2>
+  <div class="tl">
+    <div class="node r" data-at="2"><div class="v">v1</div><div class="h">c32f1077…0135</div><div class="d">Check-in e contador.<br>3 check-ins de seed.</div></div>
+    <div class="arrow r" data-at="4"><span>upgrade + migrate()</span></div>
+    <div class="node r" data-at="4.6"><div class="v">v2</div><div class="h">81233862…195c</div><div class="d">Participante com pontos.<br>Migração preguiçosa.</div></div>
+    <div class="arrow r" data-at="7"><span>upgrade + reconcile()</span></div>
+    <div class="node now r" data-at="7.6"><div class="v gold">v3</div><div class="h">4cd52ac0…17c9</div><div class="d">Fase "contract":<br>reconcile() e finalize().</div></div>
+  </div>
+  <div class="cid r" data-at="10.5"><span class="muted">contractId · </span>CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX</div>
+  <p class="lead r" data-at="12.5" style="font-size:30px">Os 3 check-ins e os 30 pontos da v1 seguem lá, conferidos automaticamente a cada push.</p>
+</section>
+
+<!-- 4. Deploy automatizado -->
+<section class="scene" data-dur="20" data-label="Deploy automatizado">
+  <div class="kicker r" data-at="0.2">Deploy automatizado</div>
+  <h2 class="r" data-at="0.5" style="font-size:60px">Um comando: contrato, admin, seed e conferência.</h2>
+  <div class="split">
+    <div class="term r" data-at="1.8"><div class="bar"><b></b><b></b><b></b>&nbsp; caatinga.config.ts</div>
+<pre><span class="l" data-at="2.2"><span class="cm">// quem faz o deploy vira admin</span></span><span class="l" data-at="2.6">deployArgs: { admin: <span class="hl">"${source.address}"</span> },</span><span class="l" data-at="3.4"><span class="cm">// seed: 3 check-ins, cada um com expect</span></span><span class="l" data-at="3.8">postDeploy: check_in × 3 → <span class="ok">expect 1, 2, 3</span>,</span><span class="l" data-at="4.6"><span class="cm">// conferência logo depois</span></span><span class="l" data-at="5">postDeployRead: admin, checkins, <span class="ok">total = 3</span>,</span><span class="l" data-at="5.8"><span class="cm">// smoke usado no CI</span></span><span class="l" data-at="6.2">smoke.reads: 6 leituras · <span class="hl">jsonEquals</span></span></pre></div>
+    <div class="term r" data-at="7.5"><div class="bar"><b></b><b></b><b></b>&nbsp; ops/logs/02-deploy-presenca-v1.txt</div>
+<pre><span class="l" data-at="8"><span class="p">$</span> npx ctg deploy --network testnet --source admin</span><span class="l" data-at="9.2"><span class="ok">✔ Deploy complete</span></span><span class="l" data-at="9.8">  Contract ID: CDVXCSQI…KZKVX</span><span class="l" data-at="10.4">  Artifacts updated: caatinga.artifacts.json</span><span class="l" data-at="11.4"><span class="ok">✔ Wire complete</span></span><span class="l" data-at="11.9">  presenca.check_in  ×3</span><span class="l" data-at="12.4">  presenca.admin · checkins · total</span><span class="l" data-at="13.4"><span class="cm">~32 s, com 3 escritas e 3 leituras</span></span></pre></div>
+  </div>
+</section>
+
+<!-- 5. Upgrade v1 -> v2 -->
+<section class="scene" data-dur="24" data-label="Upgrade real">
+  <div class="kicker r" data-at="0.2">Upgrade real, in-place</div>
+  <h2 class="r" data-at="0.5" style="font-size:60px">Mesmo contractId. Escrita bloqueada até o <em>migrate()</em>.</h2>
+  <div class="term r" data-at="1.6" style="margin-top:40px"><div class="bar"><b></b><b></b><b></b>&nbsp; ops/logs/04-upgrade-v2.txt</div>
+<pre><span class="l" data-at="2"><span class="p">$</span> npx ctg upgrade presenca --expected-hash 81233862… --generate</span><span class="l" data-at="3.4"><span class="ok">✔ Upgrade complete</span>  <span class="cm">· mesmo contractId · history: in-place</span></span><span class="l" data-at="5"><span class="p">$</span> npx ctg read presenca.attendee -- --attendee admin</span><span class="l" data-at="6.2"><span class="er">✖ Error(Contract, #2)</span>  <span class="cm">= NotMigrated: nada escreve antes da migração</span></span><span class="l" data-at="8"><span class="p">$</span> npx ctg invoke presenca.migrate</span><span class="l" data-at="9">  2   <span class="cm">· só admin, idempotente</span></span><span class="l" data-at="10.5"><span class="p">$</span> npx ctg smoke --network testnet</span><span class="l" data-at="11.4"><span class="ok">✔</span> version  <span class="ok">✔</span> schema_version  <span class="ok">✔</span> total  <span class="ok">✔</span> admin  <span class="ok">✔</span> checkins</span><span class="l" data-at="12"><span class="ok">✔</span> attendee <span class="hl">{"checkins":3,"points":30}</span>   <span class="ok">Smoke passed (6 reads)</span></span></pre></div>
+  <div class="callout r" data-at="15" style="right:120px;bottom:100px;max-width:760px"><b>Do upgrade ao smoke verde: 1 min 10 s.</b><br>Dados da v1 lidos no schema novo, sem copiar nada à mão.</div>
+</section>
+
+<!-- 6. v3 -->
+<section class="scene" data-dur="20" data-label="v3: fase contract">
+  <div class="kicker r" data-at="0.2">v3 · fechando a migração</div>
+  <h2 class="r" data-at="0.5" style="font-size:60px">O padrão expand/contract, <em>completo</em>.</h2>
+  <div class="row" style="margin-top:44px">
+    <div class="card r" data-at="2"><span class="ico">reconcile(attendee)</span><h3>Corrige o rollback</h3><p>Check-ins feitos enquanto a v1 estava ativa voltam para o schema novo, com pontos. Idempotente.</p></div>
+    <div class="card r" data-at="5"><span class="ico">finalize()</span><h3>Ponto sem volta explícito</h3><p>Schema 3: as chaves da v1 são aposentadas. É uma chamada separada, nunca um efeito colateral do upgrade.</p></div>
+  </div>
+  <div class="term r" data-at="9" style="margin-top:36px"><div class="bar"><b></b><b></b><b></b>&nbsp; ensaio no CI · contrato descartável</div>
+<pre><span class="l" data-at="9.4"><span class="p">$</span> npx ctg invoke presenca.reconcile -- --attendee rehearsal</span><span class="l" data-at="10.6">  <span class="hl">{"attendee_added":1,"total_added":1}</span>   <span class="cm">· rodar de novo devolve zeros</span></span><span class="l" data-at="12"><span class="p">$</span> npx ctg invoke presenca.finalize</span><span class="l" data-at="13">  3   <span class="cm">· na demo fica para depois: o rollback continua possível</span></span></pre></div>
+</section>
+
+<!-- 7. Rollback + drift -->
+<section class="scene" data-dur="25" data-label="Rollback e deriva">
+  <div class="kicker r" data-at="0.2">Recuperação · o diferencial</div>
+  <h2 class="r" data-at="0.5" style="font-size:58px">Voltamos o código para a v1 na testnet. <span class="muted">Quem percebeu?</span></h2>
+  <div class="split">
+    <div class="term r" data-at="3"><div class="bar"><b></b><b></b><b></b>&nbsp; ferramentas do kit</div>
+<pre><span class="l" data-at="3.4"><span class="tag bad">rodando a v1 on-chain</span></span><span class="l" data-at="4.2"><span class="p">$</span> npx ctg inspect presenca</span><span class="l" data-at="5">  Artifact WASM hash: 81233862… <span class="cm">(v2)</span></span><span class="l" data-at="5.6">  On-chain: <span class="ok">reachable</span></span><span class="l" data-at="6.2">  Local WASM: <span class="ok">matches artifact</span></span><span class="l" data-at="7.2"><span class="p">$</span> npx ctg status --strict</span><span class="l" data-at="8">  presenca  81233862  <span class="ok">✓  fresh</span></span><span class="l" data-at="9"><span class="er">→ tudo parece certo</span></span></pre></div>
+    <div class="term r" data-at="10.5" style="border-color:var(--gold)"><div class="bar"><b></b><b></b><b></b>&nbsp; npm run drift · scripts/drift-check.ts</div>
+<pre><span class="l" data-at="11"><span class="p">$</span> npm run drift</span><span class="l" data-at="12">  artifact wasm:  81233862…195c</span><span class="l" data-at="12.6">  on-chain wasm:  <span class="er">c32f1077…0135</span></span><span class="l" data-at="13.6"><span class="er">  DERIVA: o código ativo é o do history[0]</span></span><span class="l" data-at="14.4"><span class="cm">  exit 1 → o CI fica vermelho</span></span><span class="l" data-at="16"><span class="p">$</span> ctg invoke presenca.upgrade <span class="cm">(roll-forward)</span></span><span class="l" data-at="17"><span class="ok">  OK, o código ativo é o do artifact</span></span></pre></div>
+  </div>
+  <div class="callout r" data-at="19" style="left:96px;bottom:70px;max-width:1720px">Lemos o hash do código <b>ativo na instância do contrato</b> pelo Soroban RPC, com a API do <b>@caatinga/core</b>. É exatamente o que o <b>ctg inspect</b> não compara.</div>
+</section>
+
+<!-- 8. CI -->
+<section class="scene" data-dur="20" data-label="CI e evidências">
+  <div class="kicker r" data-at="0.2">CI no GitHub Actions · nenhum segredo no repositório</div>
+  <h2 class="r" data-at="0.5" style="font-size:58px">Cada push prova tudo de novo, <em>na testnet</em>.</h2>
+  <div class="steps">
+    <div class="step r" data-at="2"><span class="c">✓</span>cargo test · 13 testes, com os WASM v1 e v2 reais</div>
+    <div class="step r" data-at="2.8"><span class="c">✓</span>ctg build + ctg doctor --strict</div>
+    <div class="step r" data-at="3.6"><span class="c">✓</span>ctg identity import · conta de CI sem poder de admin</div>
+    <div class="step r" data-at="4.4"><span class="c">✓</span>ctg ci run --strict · doctor + smoke</div>
+    <div class="step r" data-at="5.2"><span class="c">✓</span>drift-check · código on-chain = artifact</div>
+    <div class="step r" data-at="6"><span class="c">✓</span>@caatinga/client lendo como um front leria</div>
+    <div class="step r" data-at="6.8"><span class="c">✓</span>ctg status --strict · ctg inspect</div>
+    <div class="step r" data-at="7.6"><span class="c">✓</span>evidências baixáveis em cada run</div>
+  </div>
+  <div class="callout r" data-at="10" style="left:96px;right:96px;bottom:70px">Um segundo workflow ensaia <b>o ciclo inteiro</b> num contrato descartável, todo dia: deploy v1 → upgrade v2 → migrate → rollback → <b>v3</b> → reconcile → finalize → redeploy + <b>ctg rollback --to</b>. A conta é criada pelo friendbot no próprio runner.</div>
+</section>
+
+<!-- 9. Números -->
+<section class="scene" data-dur="16" data-label="Em números">
+  <div class="kicker r" data-at="0.2">Em números</div>
+  <h2 class="r" data-at="0.5" style="font-size:60px">Profundo no Caatinga, honesto sobre os limites.</h2>
+  <div class="stats">
+    <div class="stat r" data-at="1.8"><div class="n">2</div><div class="t">upgrades in-place no mesmo contractId</div></div>
+    <div class="stat r" data-at="2.6"><div class="n">13</div><div class="t">testes do contrato, 2 com WASM real</div></div>
+    <div class="stat r" data-at="3.4"><div class="n">7</div><div class="t">cenários de recuperação no RUNBOOK</div></div>
+    <div class="stat r" data-at="4.2"><div class="n gold">25</div><div class="t">entradas no friction log, 3 bugs do kit</div></div>
+    <div class="stat r" data-at="5"><div class="n">20m52s</div><div class="t">do <span style="font-family:var(--mono)">ctg init</span> ao primeiro deploy</div></div>
+    <div class="stat r" data-at="5.8"><div class="n">0</div><div class="t">segredos no repositório</div></div>
+  </div>
+</section>
+
+<!-- 10. Fechamento -->
+<section class="scene" data-dur="10" data-label="Repositório">
+  <div class="center">
+    <div class="kicker r" data-at="0.2">Código aberto · Apache-2.0</div>
+    <h1 class="r" data-at="0.6" style="font-size:96px">Presença</h1>
+    <p class="lead r" data-at="1.6">Deploy, upgrade, verificação e recuperação, com evidência para cada passo.</p>
+    <div class="url r" data-at="2.6">github.com/BhrunoLoth/presenca</div>
+    <p class="lead r" data-at="4" style="font-size:28px;color:var(--dim);margin-top:40px">Valhalla/FoxCorp · Caatinga Bounties · dezembro de 2026</p>
+  </div>
+</section>
+
+<script>
+  const scenes=[...document.querySelectorAll('.scene')];
+  const total=scenes.reduce((s,e)=>s+Number(e.dataset.dur),0);
+  const label=document.getElementById('label'), bar=document.getElementById('progress');
+  let elapsedBefore=0;
+  function play(i){
+    if(i>=scenes.length){(window.__marks=window.__marks||[]).push(Date.now());window.__done=true;return;}
+    const sc=scenes[i];
+    scenes.forEach((s,j)=>s.classList.toggle('active',j===i));
+    label.textContent=String(i+1).padStart(2,'0')+' / '+scenes.length+'  ·  '+sc.dataset.label;
+    sc.querySelectorAll('[data-at]').forEach(el=>{el.classList.remove('on');setTimeout(()=>el.classList.add('on'),Number(el.dataset.at)*1000);});
+    const dur=Number(sc.dataset.dur)*1000;
+    (window.__marks=window.__marks||[]).push(Date.now());
+    bar.style.transition='none';bar.style.transform='scaleX('+(elapsedBefore/1000/total)+')';
+    requestAnimationFrame(()=>{bar.style.transition='transform '+dur+'ms linear';bar.style.transform='scaleX('+((elapsedBefore+dur)/1000/total)+')';});
+    setTimeout(()=>{elapsedBefore+=dur;play(i+1)},dur);
+  }
+  window.__total=total;
+  window.__start=()=>play(0);
+  if(!location.search.includes('manual'))setTimeout(()=>play(0),300);
+</script>
+</body>
+</html>

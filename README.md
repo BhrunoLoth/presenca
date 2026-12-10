@@ -133,7 +133,9 @@ scripts/verify-client.ts verificação pela aplicação com @caatinga/client
 scripts/drift-check.ts  deriva entre o WASM ativo on-chain e o artifact (testes em scripts/lib/)
 RUNBOOK.md              operação e recuperação
 web/                    front de apoio (não avaliado), isolado do CI
-docs/submissao.md       texto de submissão e roteiro do vídeo
+docs/submissao.md       texto de submissão
+docs/video/             vídeo pitch (MP4), roteiro de narração e fonte das cenas
+ONDE-PARAMOS.md         estado atual e próximos passos
 bindings/               bindings TS gerados pelo ctg generate (nunca editados à mão)
 .github/workflows/      CI
 caatinga.config.ts      contratos, redes, hooks e smoke reads do Caatinga

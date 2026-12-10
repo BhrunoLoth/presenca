@@ -33,16 +33,6 @@ Presença é um contrato Soroban de check-in na Stellar Testnet, feito do zero c
 
 **Equipe:** Valhalla/FoxCorp (Bruno, lead; Brandon).
 
-## Roteiro do vídeo (≤ 3 min)
+## Vídeo (≤ 3 min)
 
-Gravar a tela com terminal e navegador lado a lado. Os comandos abaixo são reais; rode-os na hora ou mostre os logs de `ops/logs/` se a testnet estiver lenta.
-
-| Tempo | Tela | Fala (resumo) |
-|---|---|---|
-| 0:00–0:20 | README no GitHub | "Presença: contrato de check-in para provar operação de produção com Caatinga. Mostraremos o deploy, um upgrade real com migração, a verificação e o rollback." |
-| 0:20–0:50 | `caatinga.config.ts` e `ops/logs/02-deploy-presenca-v1.txt` | "O deploy completo define o admin no construtor e roda 3 check-ins de seed com `expect`. Tudo verificado pelo próprio kit." |
-| 0:50–1:40 | Terminal: `npx ctg inspect presenca --network testnet`, depois trecho de `ops/logs/04-upgrade-v2.txt` | "Upgrade in-place com `--expected-hash`: o mesmo contractId e o histórico `in-place`. Antes do `migrate`, as escritas ficam bloqueadas. Depois do `migrate`, os dados da v1 aparecem no schema novo: 3 check-ins, 30 pontos." |
-| 1:40–2:05 | Terminal: `npx ctg smoke --network testnet --source admin` e `npx tsx scripts/verify-client.ts` | "Smoke com 6 asserções e a mesma checagem pela aplicação, via `@caatinga/client`." |
-| 2:05–2:35 | `RUNBOOK.md` (cenários C e F) e `ops/logs/11-drift-detection-drill.txt` | "Rollback ensaiado: voltamos o código para a v1 pelo hash do histórico, sem perder dados. O `inspect` e o `status` continuam dizendo ok; o nosso `drift-check` lê o código ativo on-chain e acusa. Depois voltamos para a v2 sem sujar o histórico do artifact." |
-| 2:35–2:55 | GitHub Actions (run verde) | "O CI roda testes, `doctor --strict`, `ci run --strict` e `inspect` com uma identidade sem poder de admin." |
-| 2:55–3:00 | `METRICS.md` e `FRICTION-LOG.md` | "Métricas, auditoria de comandos e 25 atritos documentados." |
+O vídeo pitch já está gravado em `docs/video/presenca-pitch.mp4` (2:58, sem áudio). A narração, cena por cena e com os tempos do MP4, está em [`docs/video/ROTEIRO-NARRACAO.md`](video/ROTEIRO-NARRACAO.md). Falta gravar a voz, publicar o vídeo e colar o link acima.
