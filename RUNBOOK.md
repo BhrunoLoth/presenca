@@ -9,7 +9,8 @@ Procedimentos curtos para quem opera o contrato. Cada cenário diz como **detect
 | Rede | `testnet` (`caatinga.config.ts`) |
 | Contrato | `presenca` = `CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX` |
 | WASM v1 | `c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135` (tag `v1.0.0`, `fixtures/presenca_v1.wasm`) |
-| WASM v2 | `81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c` (tag `v2.0.0`) |
+| WASM v2 | `81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c` (tag `v2.0.0`, `fixtures/presenca_v2.wasm`) |
+| WASM v3 (ativo desde 10/12 00:03 BRT) | `4cd52ac023249d625095599b11b83e1201e2a06ea05ca83c9a40dbe9b9e317c9` (tag `v3.0.0`, log `ops/logs/12-upgrade-v3.txt`). `schema_version = 2`: o `finalize()` **não** foi rodado na demo (cenário G) |
 | Admin (pode `upgrade` e `migrate`) | identidade local `admin`, conta pública `GANO73BH…BV4G`. Chave só na máquina do operador |
 | CI (só leitura) | identidade `ci`, secret `CAATINGA_CI_STELLAR_CONFIG_B64`. **Não** é admin |
 | Hashes anteriores | `history[]` de `caatinga.artifacts.json` (`networks.testnet.contracts.presenca`) |
@@ -57,7 +58,7 @@ npx ctg invoke presenca.migrate --network testnet --source admin   # retorna 2
 
 ## C. Rollback de código para a v1 (ensaiado)
 
-Use quando a v2 tem um bug grave e é preciso voltar o comportamento antigo **sem perder dados**.
+Use quando a versão ativa tem um bug grave e é preciso voltar o comportamento antigo **sem perder dados**. Com a v3 ativa, o alvo natural é a v2 (`81233862…`); os comandos abaixo mostram a v1, que é o caso mais distante e foi o ensaiado. Só é possível enquanto o `finalize()` não rodou (`schema_version = 2`).
 
 **Por que funciona:** durante a janela de transição a v2 continua gravando as chaves da v1 (`Total`, `Checkins`). O código v1 lê exatamente esses dados. O WASM v1 já está na rede, então não é preciso subir nada.
 
@@ -69,7 +70,7 @@ Use quando a v2 tem um bug grave e é preciso voltar o comportamento antigo **se
      -- --new_wasm_hash c32f1077470f174d7965ee8cf3f012d2b345f53bf4fe16f1b0ac917ada050135
    ```
    Sem `--no-resolve-aliases`, o Caatinga trata o hash hexadecimal como alias de identidade e falha com `CAATINGA_ADDRESS_ALIAS_UNRESOLVED`.
-3. Avise que **escritas devem ser pausadas** até o retorno à v2. Um check-in feito na v1 atualiza só as chaves v1; ao voltar para a v2, `Stats.total` e `AttendeeV2` desse participante ficam defasados (ver "Riscos conhecidos").
+3. Peça que as escritas sejam pausadas até o retorno. Um check-in feito na v1 atualiza só as chaves v1; ao voltar, `Stats.total` e `AttendeeV2` desse participante ficam defasados. Se alguém escreveu mesmo assim, a v3 corrige com `reconcile` (passo final do roll-forward abaixo).
 
 **Conferir (rodando v1):**
 ```bash
@@ -87,6 +88,11 @@ npx ctg invoke presenca.upgrade --network testnet --source admin --no-resolve-al
 npx ctg invoke presenca.migrate --network testnet --source admin   # no-op: retorna 2
 npm run drift                                                      # volta a dar OK
 ```
+Com a v3 ativa, troque o hash pelo da v3 (`4cd52ac0…`) e, para cada participante que fez check-in durante o rollback:
+```bash
+npx ctg invoke presenca.reconcile --network testnet --source admin -- --attendee <G...>   # idempotente
+```
+O retorno `{"attendee_added":N,"total_added":M}` diz o que foi corrigido; rodar de novo retorna zeros. Ensaiado no CI (`upgrade-rehearsal.yml`, passos 5 e 6).
 
 **Alternativa com `ctg upgrade`** (usada no primeiro ensaio; faz upload e grava uma entrada extra em `history[]`):
 ```bash
@@ -140,10 +146,25 @@ Atualize o secret `CAATINGA_CI_STELLAR_CONFIG_B64` em GitHub > Settings > Secret
 
 **Conferir:** `npm run drift` dá OK e a verificação padrão passa.
 
+## G. Fechar a migração com `finalize()` (ponto sem volta)
+
+Use só quando a versão atual estiver estável e ninguém mais precisar voltar para a v1/v2.
+
+**O que acontece:** `schema_version` vai para 3, o total é reconciliado uma última vez, a chave `Total` v1 é apagada, a escrita dupla para e a chave `Checkins` de cada participante some na próxima escrita dele. Depois disso, voltar o código para a v1/v2 mostraria dados velhos: o cenário C deixa de existir.
+
+**Fazer:**
+1. Rode `reconcile` para quem escreveu durante algum rollback (cenário C).
+2. `npx ctg invoke presenca.finalize --network testnet --source admin` (retorna 3; idempotente).
+3. Atualize o `smoke.reads` (`schema_version` = 3) no mesmo PR.
+
+**Conferir:** `ctg read presenca.schema_version --expect 3`, um check-in de teste e a verificação padrão.
+
+**Estado na demo:** não executado de propósito, para manter o rollback ensaiável. O `finalize()` roda a cada execução do ensaio no CI (`upgrade-rehearsal.yml`, passo 6), num contrato descartável.
+
 ---
 
 ## Riscos conhecidos
 
-- **Escrita durante rollback (cenário C):** check-ins feitos com a v1 ativa não atualizam `Stats`/`AttendeeV2`. Mitigação atual: pausar escritas durante o rollback. Correção futura: uma função admin de reconciliação na v3, junto com a remoção das chaves v1 (fase "contract" do expand/contract).
+- **Escrita durante rollback (cenário C):** check-ins feitos com a v1 ativa não atualizam `Stats`/`AttendeeV2`. Resolvido na v3: `reconcile(attendee)` corrige participante e total (testado em Rust e ensaiado na testnet pelo CI). Limitação: é por participante, porque o Soroban não permite listar chaves; quem escreveu durante o rollback precisa ser conhecido (eventos ou o log do front).
 - **TTL:** toda escrita estende o TTL das chaves para 60 dias. Participantes sem atividade por mais tempo que isso podem ter dados arquivados; restaurar exige `RestoreFootprint` (o `@caatinga/client` oferece `invoke(..., { restore: true })`).
 - **Artifact vs on-chain:** depois de um rollback por `invoke`, o artifact fica divergente do código on-chain até o roll-forward. O kit não detecta isso hoje (FRICTION-LOG #15); `scripts/drift-check.ts` cobre a lacuna e roda no CI.

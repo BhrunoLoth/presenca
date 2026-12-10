@@ -4,7 +4,7 @@ Contrato Soroban de check-in na **Stellar Testnet**, construído para demonstrar
 
 Projeto da equipe **Valhalla/FoxCorp** para a trilha presencial **Production-Grade Soroban** do Caatinga Bounties (dez/2026).
 
-> **Status:** Etapa 2 concluída. O contrato [`CDVXCSQI…KZKVX`](https://stellar.expert/explorer/testnet/contract/CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX) recebeu upgrade in-place v1 → v2 com `migrate()`, e os dados da v1 foram preservados (`checkins = 3`, `points = 30`). O rollback de código foi ensaiado (v2 → v1 → v2) sem perda. Tags `v1.0.0` e `v2.0.0`.
+> **Status:** o contrato [`CDVXCSQI…KZKVX`](https://stellar.expert/explorer/testnet/contract/CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX) já recebeu **dois upgrades in-place** (v1 → v2 com `migrate()`, v2 → v3 com `reconcile()`/`finalize()`), sempre com o mesmo contractId e os dados da v1 preservados (`checkins = 3`, `points = 30`). O rollback de código foi ensaiado duas vezes sem perda. Tags `v1.0.0`, `v2.0.0` e `v3.0.0`.
 
 ## O que a demo vai provar
 
@@ -12,8 +12,9 @@ Projeto da equipe **Valhalla/FoxCorp** para a trilha presencial **Production-Gra
 |---|---|---|
 | v1 | Deploy do contrato `presenca` com admin no construtor e seed de 3 check-ins | `build`, `estimate deploy`, `deploy` (`deployArgs`, `postDeploy`, `postDeployRead`), `smoke`, `status` |
 | v1 → v2 | Upload do novo WASM e troca de código **no mesmo contrato** | `upgrade --expected-hash`, `invoke presenca.migrate`, `inspect` |
-| Verificação | Dados da v1 continuam lá no novo schema (`total = 3`, `points = 30`, `version = 2`) | `smoke` (expect DSL), `ci run --strict` |
-| Recuperação | Volta de código para a v1 e retorno para a v2, documentado e ensaiado duas vezes | `invoke presenca.upgrade`, `upgrade --no-build --expected-hash` |
+| v2 → v3 | Fase "contract" da migração: `reconcile()` corrige escritas feitas pela v1 durante um rollback; `finalize()` aposenta as chaves v1 (ponto sem volta, só no ensaio do CI) | `upgrade --expected-hash --generate`, `invoke presenca.reconcile`, `invoke presenca.finalize` |
+| Verificação | Dados da v1 continuam lá no novo schema (`total >= 4`, `points = 30`, `version = 3`) | `smoke` (expect DSL), `ci run --strict` |
+| Recuperação | Volta de código para a v1 e retorno, ensaiado na demo e a cada run do CI; redeploy + `ctg rollback --to` ensaiado num contrato descartável | `invoke presenca.upgrade`, `upgrade --no-build --expected-hash`, `deploy --upgrade`, `rollback --to` |
 | Deriva | Detecta quando o código **ativo on-chain** não é o do artifact (rollback esquecido, upgrade fora do repo), coisa que `ctg inspect` não compara | `scripts/drift-check.ts` com `loadConfig`/`readArtifacts`/`resolveNetwork` do `@caatinga/core` |
 | CI | Build, testes, doctor estrito, smoke, deriva e evidências baixáveis da testnet a cada push | `ci run --strict`, `doctor --strict`, `status --json`, `identity import` |
 
@@ -67,6 +68,17 @@ npm run drift                                                                   
 npx ctg inspect presenca --network testnet                                            # mesmo ID, history in-place
 ```
 
+Upgrade in-place v2 → v3 (feito em 10/12, `ops/logs/12-upgrade-v3.txt`):
+
+```bash
+npx ctg build presenca
+npx ctg upgrade presenca --network testnet --source admin --expected-hash <sha256 do WASM v3> --generate
+npx ctg invoke presenca.migrate --network testnet --source admin                     # no-op, retorna 2
+npx ctg invoke presenca.reconcile --network testnet --source admin -- --attendee admin  # {"attendee_added":0,"total_added":0}
+npm run drift
+# finalize() (schema 3) NÃO foi rodado na demo: é o ponto sem volta (RUNBOOK cenário G); roda no ensaio do CI.
+```
+
 Procedimentos de recuperação (upgrade falho, migrate esquecido, rollback de código ensaiado, artifact corrompido, rotação da identidade de CI, deriva on-chain) estão em [`RUNBOOK.md`](RUNBOOK.md).
 
 ### Deriva on-chain x artifact (`npm run drift`)
@@ -101,7 +113,7 @@ O mesmo caminho (`invoke` do `@caatinga/client` com um `CaatingaWalletAdapter`) 
 
 `.github/workflows/ci.yml` roda em todo PR e push: varredura de segredos, `cargo test`, testes dos scripts de operação, `ctg build` e `ctg doctor --strict`. Em push na `main` (ou disparo manual) também roda contra a testnet `ctg ci run --strict` (doctor + smoke), o `drift-check`, a verificação via `@caatinga/client`, `ctg status --strict` e `ctg inspect`. As saídas desses passos, o `status --json` e o `caatinga.artifacts.json` ficam anexados a cada run como o artifact `testnet-evidence-<sha>` (Actions > run > Artifacts, 30 dias).
 
-`.github/workflows/upgrade-rehearsal.yml` ensaia o **ciclo de vida inteiro** num contrato descartável, a cada mudança no contrato, todo dia e sob demanda: deploy da v1 real (`fixtures/`) com os hooks, `ctg upgrade --expected-hash` para a v2 no mesmo contractId, `NotMigrated` antes do `migrate`, `migrate` duas vezes, dados da v1 conferidos com `jsonEquals`, rollback para a v1 que o `drift-check` precisa acusar e roll-forward. A identidade é criada pelo friendbot no runner: **nenhum secret**, e o contrato da demo não é tocado. [Run verde](https://github.com/BhrunoLoth/presenca/actions/runs/48425831549).
+`.github/workflows/upgrade-rehearsal.yml` ensaia o **ciclo de vida inteiro** num contrato descartável, a cada mudança no contrato, todo dia e sob demanda: deploy da v1 real (`fixtures/`) com os hooks, `ctg upgrade --expected-hash` para a v2 real no mesmo contractId, `NotMigrated` antes do `migrate`, `migrate` duas vezes, dados da v1 conferidos com `jsonEquals`, rollback para a v1 **com um check-in feito pelo código v1** (o `drift-check` precisa acusar), roll-forward, upgrade para a v3 deste commit, `reconcile` corrigindo aquele check-in, `finalize` (schema 3) e, por fim, redeploy + `ctg rollback --to` provando que o redeploy perde o estado e o rollback lógico o recupera. A identidade é criada pelo friendbot no runner: **nenhum secret**, e o contrato da demo não é tocado. [Run verde](https://github.com/BhrunoLoth/presenca/actions/runs/48436659859).
 
 A testnet usa a identidade `ci`, **separada do admin e sem poder de upgrade**. Ela entra no GitHub como o secret `CAATINGA_CI_STELLAR_CONFIG_B64`, gerado assim (num diretório que só contém a identidade `ci`, para a chave admin nunca sair da máquina):
 
@@ -115,8 +127,8 @@ npx ctg identity export > ~/presenca-ci-secret/CAATINGA_CI_STELLAR_CONFIG_B64.tx
 ## Estrutura
 
 ```
-contracts/presenca/     contrato Soroban (v2) e testes (incluindo teste com o WASM v1 real)
-fixtures/               WASM v1 exatamente como está na testnet
+contracts/presenca/     contrato Soroban (v3) e 13 testes (dois rodam os WASM v1 e v2 reais da testnet)
+fixtures/               WASM v1 e v2 exatamente como foram para a testnet
 scripts/verify-client.ts verificação pela aplicação com @caatinga/client
 scripts/drift-check.ts  deriva entre o WASM ativo on-chain e o artifact (testes em scripts/lib/)
 RUNBOOK.md              operação e recuperação
@@ -143,7 +155,7 @@ METRICS.md              métricas de uso exigidas pela trilha
 - `ops/doctor-final.txt`: doctor estrito final (Status: ready).
 - `ops/doctor-com-identidade.txt` e `ops/logs/02-doctor-strict-v1.txt`: doctor com identidade e estrito.
 - `ops/logs/01-*`: primeiro deploy (stub `app`). `ops/logs/02-*`: build, estimate, deploy v1 com hooks, generate, smoke, read, status e inspect.
-- `ops/logs/03-*` e `04-*`: estado antes do upgrade e upgrade v2 com migrate. `05-*`: check pela aplicação (`@caatinga/client`). `06-*`: drill de rollback. `07-*`: `migrate artifacts` e doctor estrito final da Etapa 2. `08-*`: clone limpo. `09-*`: bindings regenerados. `10-*`: check-in e2e. `11-*`: drill de detecção de deriva (rollback que `inspect`/`status` não veem).
+- `ops/logs/03-*` e `04-*`: estado antes do upgrade e upgrade v2 com migrate. `05-*`: check pela aplicação (`@caatinga/client`). `06-*`: drill de rollback. `07-*`: `migrate artifacts` e doctor estrito final da Etapa 2. `08-*`: clone limpo. `09-*`: bindings regenerados. `10-*`: check-in e2e. `11-*`: drill de detecção de deriva (rollback que `inspect`/`status` não veem). `12-*`: upgrade v2 → v3 da demo.
 - Evidências por run do CI: artifact `testnet-evidence-<sha>` em cada execução do workflow na `main`.
 - Auditoria comando a comando (usados e ignorados, com motivo): [`METRICS.md`](METRICS.md).
 

@@ -32,6 +32,10 @@ Métricas exigidas pela trilha, atualizadas a cada etapa. Horários em BRT (UTC-
 | `drift-check` (hash on-chain x artifact) no CI, verde | 09/12/2026 22:40 | [run 48422734606](https://github.com/BhrunoLoth/presenca/actions/runs/48422734606), com evidências baixáveis (`testnet-evidence-<sha>`) |
 | Drill de detecção de deriva: rollback v1 detectado, roll-forward por `invoke` | 09/12/2026 22:42:09–22:43:09 | `ops/logs/11-drift-detection-drill.txt` (~1 min; artifact sem mudança) |
 | Ensaio automatizado de upgrade (workflow `Upgrade rehearsal`) verde, contrato descartável | 09/12/2026 23:20 | [run 48425831549](https://github.com/BhrunoLoth/presenca/actions/runs/48425831549); 4 tentativas antes por cache do cargo e hash dependente do host (FRICTION #23) |
+| Ensaio com redeploy + `ctg rollback --to` verde (achado FRICTION #24) | 09/12/2026 23:58 | workflow `Upgrade rehearsal`, run #7 |
+| v3 (`reconcile`/`finalize`) + 13 testes | 09/12/2026 23:59 | `cargo test`; ensaio manual v2 → v3 num contrato descartável na testnet antes de tocar a demo |
+| Upgrade in-place v2 → v3 da demo (mesmo contractId), smoke v3 verde | 10/12/2026 00:03:33 | `ops/logs/12-upgrade-v3.txt`, tag `v3.0.0` |
+| Ensaio completo v1 → v2 → rollback com escrita → v3 → reconcile → finalize → `ctg rollback` verde | 10/12/2026 00:10 | [run 48436659859](https://github.com/BhrunoLoth/presenca/actions/runs/48436659859) |
 
 **Do upgrade ao smoke v2 verde:** 1 min 10 s (18:41:21 → 18:42:31), incluindo a leitura que confirma o bloqueio `NotMigrated` antes do `migrate`.
 
@@ -88,6 +92,9 @@ Feita em 09/12/2026 ao fim da Etapa 2, comparando `npx ctg --help` (3.14.1) e a 
 | `ctg upgrade --expected-hash --generate` | upgrade in-place, mesmo ID, history `in-place` | Etapa 2 | `04-upgrade-v2.txt`, `caatinga.artifacts.json` |
 | `ctg upgrade --no-build --expected-hash` | roll-forward com WASM já verificado | Etapa 2 | `06-rollback-drill.txt` (passo E) |
 | `ctg invoke presenca.upgrade` (roll-forward) | reativa o hash do artifact sem nova entrada em `history[]` | Etapa 4 | `11-drift-detection-drill.txt` (passo D) |
+| `ctg upgrade --no-build --expected-hash --generate` (v2 → v3) | segundo upgrade in-place da demo, bindings regenerados | Etapa 5 | `12-upgrade-v3.txt`, history com 3 entradas |
+| `ctg invoke presenca.reconcile` / `presenca.finalize` | fase "contract" da migração | Etapa 5, ensaio do CI | `12-upgrade-v3.txt` (reconcile na demo), passo 6 do `upgrade-rehearsal.yml` (reconcile + finalize) |
+| `ctg deploy presenca --upgrade` + `ctg rollback --to` | redeploy (estado perdido) e rollback lógico do artifact (estado de volta), num contrato descartável | ensaio do CI | passo 8 do `upgrade-rehearsal.yml`; achado FRICTION #24 |
 | `ctg migrate artifacts` | migra só o schema do arquivo de artifacts | Etapa 2 | `07-migrate-artifacts.txt` ("already at current schema version") |
 | `@caatinga/client` (`createCaatingaClient`, `read`, `simulate`) | leitura sem carteira, contractId pelo artifact | Etapa 2, CI | `scripts/verify-client.ts`, `05-verify-client-v2.txt` |
 | `@caatinga/client/react` (`WalletProvider`, `useWallet`), adapter Stellar Wallets Kit, `walletStubViteAliases`, `invoke()` | front de apoio a partir do template `react-vite-counter` | Etapa 4 (`web/`, não avaliado) | leitura ao vivo conferida no navegador; `invoke` de `check_in` exercitado por `scripts/e2e-checkin.ts` com adapter de conta descartável (`10-e2e-checkin-wallet-adapter.txt`); o clique com Freighter/xBull fica como passo manual no README |
@@ -103,8 +110,7 @@ Feita em 09/12/2026 ao fim da Etapa 2, comparando `npx ctg --help` (3.14.1) e a 
 | Comando | Motivo |
 |---|---|
 | `ctg regression` | Roda `deploy --if-changed`: com WASM novo cria contrato **novo e vazio** e move o artifact para ele. Incompatível com upgrade in-place preservando dados. |
-| `ctg deploy --if-changed` / `--force` / `--upgrade` no contrato principal | Mesma razão: redeploy. O caminho correto para trocar código mantendo estado é `ctg upgrade` (doc `tutorials/contract-upgrade.md`). |
-| `ctg rollback --to` | Só restaura `contractId` de histórico de **redeploy**; a doc diz que in-place não é suportado. Nosso rollback é de código, in-place, via `ctg invoke presenca.upgrade` (RUNBOOK cenário C). Um drill de redeploy + `rollback` exigiria criar um segundo contrato e mexer no artifact principal; ficou fora para não arriscar a evidência. |
+| `ctg deploy --if-changed` / `--force` / `--upgrade` e `ctg rollback` **no contrato principal** | Redeploy perde o estado; o caminho para trocar código mantendo dados é `ctg upgrade` (doc `tutorials/contract-upgrade.md`), e o rollback in-place é por `invoke` (RUNBOOK C). `--force`, `--upgrade` e `rollback --to` são usados no ensaio do CI, num contrato descartável, onde se aplicam. |
 | `ctg wire` | Reexecuta os hooks `postDeploy`, que fazem 3 `check_in` (escritas não idempotentes). Rodar de novo somaria check-ins e quebraria o smoke. Citado no runbook só como o que **não** fazer. |
 | `ctg deploy --dry-run` | Mesma estimativa do `ctg estimate deploy`, que já usamos (e que falha pelo mesmo motivo, FRICTION #9). |
 | `ctg sync-env` | O front usa o default de testnet do template e lê o artifact direto; não precisa de `.env`. |
@@ -124,3 +130,4 @@ O `ctg ci` só oferece o subcomando `run` (`npx ctg ci --help`); não existe ger
 | 09/12 18:05 | `cargo test` (presenca v1) | 5 passed, 0 failed (compilação a frio ~2m46s no Windows) |
 | 09/12 18:38 | `cargo test` (presenca v2) | 8 passed, 0 failed |
 | 09/12 22:38 | `npm run test:scripts` (lógica do drift-check, sem rede) | 6 passed, 0 failed |
+| 09/12 23:59 | `cargo test` (presenca v3) | 13 passed, 0 failed (um roda o WASM v1 real, outro o v2 real) |
