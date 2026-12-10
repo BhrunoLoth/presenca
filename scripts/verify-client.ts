@@ -3,7 +3,7 @@
 // Prova que "a aplicação continua funcionando" depois do upgrade, sem Stellar CLI e sem chave:
 // as leituras usam a conta nula (DEFAULT_READ_SOURCE_ACCOUNT) e nada é assinado.
 //
-// Uso: npx tsx scripts/verify-client.ts [--expect-version 2]
+// Uso: npx tsx scripts/verify-client.ts [--expect-version 3]
 import { readFileSync } from "node:fs";
 import { createCaatingaClient } from "@caatinga/client";
 import type { CaatingaArtifacts } from "@caatinga/core/browser";
@@ -11,7 +11,7 @@ import * as Presenca from "../bindings/presenca/index.js";
 
 const ADMIN_V1 = "GANO73BH5YVD5YKWMVMGRPD32V6RXLPDFYT3CVXW7O7DMTNXDY73BV4G";
 const argIdx = process.argv.indexOf("--expect-version");
-const expectedVersion = argIdx > 0 ? Number(process.argv[argIdx + 1]) : 2;
+const expectedVersion = argIdx > 0 ? Number(process.argv[argIdx + 1]) : 3;
 
 const artifacts = JSON.parse(
   readFileSync(new URL("../caatinga.artifacts.json", import.meta.url), "utf8")

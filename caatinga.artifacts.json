@@ -22,8 +22,8 @@
         },
         "presenca": {
           "contractId": "CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX",
-          "wasmHash": "81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c",
-          "deployedAt": "2026-12-09T21:46:38.037Z",
+          "wasmHash": "4cd52ac023249d625095599b11b83e1201e2a06ea05ca83c9a40dbe9b9e317c9",
+          "deployedAt": "2026-12-10T00:03:33.169Z",
           "sourcePath": "./contracts/presenca",
           "wasmPath": "./contracts/presenca/target/wasm32v1-none/release/presenca.wasm",
           "dependencies": [],
@@ -62,16 +62,32 @@
                 "timestamp": "2026-12-09T21:41:36.698Z",
                 "checksum": "81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c"
               }
+            },
+            {
+              "contractId": "CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX",
+              "wasmHash": "81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c",
+              "deployedAt": "2026-12-09T21:46:38.037Z",
+              "supersededAt": "2026-12-10T00:03:33.172Z",
+              "reason": "upgrade",
+              "upgradeType": "in-place",
+              "metadata": {
+                "gitCommit": "2eb3f73f31918705bb0b17201eff04fdf8fab41f",
+                "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+                "caatingaVersion": "3.14.1",
+                "network": "testnet",
+                "timestamp": "2026-12-09T21:46:38.036Z",
+                "checksum": "81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c"
+              }
             }
           ],
           "upgradeStrategy": "in-place",
           "metadata": {
-            "gitCommit": "2eb3f73f31918705bb0b17201eff04fdf8fab41f",
+            "gitCommit": "8f03090ccffb44d8a1478b525b4a74b6381bfbc0",
             "rustcVersion": "rustc 1.100.1 (20ddd0171 2026-11-25)",
             "caatingaVersion": "3.14.1",
             "network": "testnet",
-            "timestamp": "2026-12-09T21:46:38.036Z",
-            "checksum": "81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c"
+            "timestamp": "2026-12-10T00:03:33.168Z",
+            "checksum": "4cd52ac023249d625095599b11b83e1201e2a06ea05ca83c9a40dbe9b9e317c9"
           }
         }
       },

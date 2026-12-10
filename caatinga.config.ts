@@ -30,13 +30,14 @@ export default defineConfig({
     { contract: "presenca", method: "total", kind: "read", expect: "3" }
   ],
   // Smoke usado no CI com uma identidade sem poder de admin.
-  // Depois do upgrade v1 -> v2 + migrate: prova que os dados da v1 seguem lá no schema novo.
+  // Depois dos upgrades v1 -> v2 (+ migrate) -> v3: prova que os dados da v1 seguem lá no schema novo.
+  // schema_version continua 2 na demo: o finalize() (schema 3, ponto sem volta) só roda no ensaio do CI.
   // ADMIN_V1 é a conta pública (G...) que fez o seed na v1; não é segredo.
   // total >= 4: 3 check-ins de seed na v1 + 1 de outra conta na v2 (ops/logs/06-rollback-drill.txt).
   // É ">= 4" e não exato porque o teste e2e do check-in (scripts/e2e-checkin.ts) e o front somam check-ins.
   smoke: {
     reads: [
-      { contract: "presenca", method: "version", expect: "2" },
+      { contract: "presenca", method: "version", expect: "3" },
       { contract: "presenca", method: "schema_version", expect: "2" },
       { contract: "presenca", method: "total", expect: { matcher: "matches", value: "^([4-9]|[1-9][0-9]+)$" } },
       { contract: "presenca", method: "admin", expect: JSON.stringify(ADMIN_V1) },

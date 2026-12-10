@@ -1,0 +1,152 @@
+# Upgrade in-place v2 -> v3 do contrato da demo (testnet), mesmo contractId. Sem finalize(): a janela de
+# transição continua aberta e o rollback para v2/v1 segue possível (RUNBOOK C). Commit do código: 8f03090
+## Estado antes
+
+$ npx ctg read presenca.version --network testnet --source admin --expect 2  [10/12 00:03:09 BRT]
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: version
+
+ℹ 2
+✔ Expect passed for presenca.version
+(exit 0)
+
+$ npx ctg read presenca.total --network testnet --source admin  [10/12 00:03:13 BRT]
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: total
+
+ℹ 6
+(exit 0)
+
+$ npx ctg read presenca.attendee --network testnet --source admin -- --attendee GANO73BH5YVD5YKWMVMGRPD32V6RXLPDFYT3CVXW7O7DMTNXDY73BV4G  [10/12 00:03:17 BRT]
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: attendee
+
+ℹ {"checkins":3,"last_ledger":0,"points":30}
+(exit 0)
+
+$ npx tsx scripts/drift-check.ts --network testnet  [10/12 00:03:20 BRT]
+drift-check em testnet (https://soroban-testnet.stellar.org)
+  contrato:         presenca (CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX)
+  artifact wasm:    81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+  on-chain wasm:    81233862cf90017e408bc86479560fd225da241b789d9882348cf13fab43195c
+  resultado:        OK, o código ativo é o do artifact (81233862…195c)
+drift-check: código on-chain confere com o artifact
+(exit 0)
+
+## Upgrade
+
+$ npx ctg upgrade presenca --network testnet --source admin --no-build --expected-hash 4cd52ac023249d625095599b11b83e1201e2a06ea05ca83c9a40dbe9b9e317c9 --generate  [10/12 00:03:24 BRT]
+ℹ Network: testnet (flag)
+✔ Upgrade complete
+ℹ Contract: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ WASM hash: 4cd52ac023249d625095599b11b83e1201e2a06ea05ca83c9a40dbe9b9e317c9
+ℹ Artifacts updated: C:\Users\User\Projetosnew\presenca\caatinga.artifacts.json
+
+✔ Bindings generated
+ℹ   presenca → ./bindings/presenca
+(exit 0)
+
+## Conferência
+
+$ npx ctg read presenca.version --network testnet --source admin --expect 3  [10/12 00:03:36 BRT]
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: version
+
+ℹ 3
+✔ Expect passed for presenca.version
+(exit 0)
+
+$ npx ctg read presenca.schema_version --network testnet --source admin --expect 2  [10/12 00:03:40 BRT]
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: schema_version
+
+ℹ 2
+✔ Expect passed for presenca.schema_version
+(exit 0)
+
+$ npx ctg invoke presenca.migrate --network testnet --source admin  [10/12 00:03:43 BRT]
+ℹ Network: testnet (flag)
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: migrate
+
+ℹ 2
+(exit 0)
+
+$ npx ctg invoke presenca.reconcile --network testnet --source admin -- --attendee GANO73BH5YVD5YKWMVMGRPD32V6RXLPDFYT3CVXW7O7DMTNXDY73BV4G  [10/12 00:03:54 BRT]
+ℹ Network: testnet (flag)
+✔ Invoke complete
+
+ℹ Contract: presenca
+ℹ Method: reconcile
+
+ℹ {"attendee_added":0,"total_added":0}
+(exit 0)
+
+$ npx ctg read presenca.attendee --network testnet --source admin --expect {"matcher":"jsonEquals","value":"{\"checkins\":3,\"last_ledger\":0,\"points\":30}"} -- --attendee GANO73BH5YVD5YKWMVMGRPD32V6RXLPDFYT3CVXW7O7DMTNXDY73BV4G  [10/12 00:04:01 BRT]
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: attendee
+
+ℹ {"checkins":3,"last_ledger":0,"points":30}
+✔ Expect passed for presenca.attendee
+(exit 0)
+
+$ npx ctg read presenca.total --network testnet --source admin  [10/12 00:04:08 BRT]
+ℹ Network: testnet (flag)
+✔ Read complete
+
+ℹ Contract: presenca
+ℹ Method: total
+
+ℹ 6
+(exit 0)
+
+$ npx tsx scripts/drift-check.ts --network testnet  [10/12 00:04:11 BRT]
+drift-check em testnet (https://soroban-testnet.stellar.org)
+  contrato:         presenca (CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX)
+  artifact wasm:    4cd52ac023249d625095599b11b83e1201e2a06ea05ca83c9a40dbe9b9e317c9
+  on-chain wasm:    4cd52ac023249d625095599b11b83e1201e2a06ea05ca83c9a40dbe9b9e317c9
+  resultado:        OK, o código ativo é o do artifact (4cd52ac0…17c9)
+drift-check: código on-chain confere com o artifact
+(exit 0)
+
+$ npx ctg inspect presenca --network testnet  [10/12 00:04:16 BRT]
+ℹ Network: testnet (flag)
+ℹ Inspect: presenca
+ℹ Contract ID: CDVXCSQIHXKE4LPGJLZJBAJVPRWUK2JQARIXTK4NSP7IRMG2Y5LKZKVX
+ℹ Artifact WASM hash: 4cd52ac023249d625095599b11b83e1201e2a06ea05ca83c9a40dbe9b9e317c9
+ℹ Deployed at: 2026-12-10T00:03:33.169Z
+ℹ History entries: 3
+ℹ On-chain: reachable — Contract interface reachable on network.
+ℹ Local WASM: matches artifact
+ℹ   Local hash: 4cd52ac023249d625095599b11b83e1201e2a06ea05ca83c9a40dbe9b9e317c9
+(exit 0)
+
+$ npx ctg status --network testnet --strict  [10/12 00:04:19 BRT]
+✔ Project: presenca
+
+ℹ Network: testnet (flag)
+ℹ CONTRACT  CONTRACT ID  WASM HASH  DEPLOYED  BINDINGS  DEPS
+ℹ ────────  ───────────  ─────────  ────────  ────────  ────
+ℹ presenca  CDVXC…ZKVX   4cd52ac0   ✓         fresh     —
+(exit 0)

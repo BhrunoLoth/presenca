@@ -45,4 +45,12 @@ export interface Attendee {
   last_ledger: number;
   points: number;
 }
+
+/**
+ * Resultado do `reconcile`: quanto foi somado ao participante e ao total global.
+ */
+export interface Reconciled {
+  attendee_added: number;
+  total_added: number;
+}
     
